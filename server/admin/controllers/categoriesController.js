@@ -1,5 +1,11 @@
 
-const { modelNameValidation, modelAddCategories } = require("../models/Categories");
+const {
+    modelNameValidation,
+    modelAddCategories,
+    modelGetCategories,
+    modelUpdateCategory,
+    modelDeleteCategory,
+} = require("../models/Categories");
 
 const addCategories = async (req, res) => {
 
@@ -26,7 +32,84 @@ const addCategories = async (req, res) => {
     }
 }
 
+// GET /api/admin/getcategories?page=1&limit=10
+const getCategories = async (req,res)=>{
+    // page starts at 1; limit is capped at 50 so nobody can ask for everything at once
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50);
+    const offset = (page - 1) * limit;
+    try{
+        const { rows, total } = await modelGetCategories({ limit, offset });
+        return res.status(200).json({
+            message:'Category Get',
+            getCategories: rows,
+            page,
+            limit,
+            total,
+            hasMore: offset + rows.length < total,
+        });
+    }
+    catch (error) {
+        console.error('getCategories error:', error);
+        return res.status(500).json({
+            message: 'Internal server error',
+        });
+    }
+}
 
-module.exports = { addCategories };
+
+// POST /api/admin/updatecategories/:id
+const updateCategory = async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ message: 'Invalid category id' });
+    }
+    const { name, description, status, image } = req.body;
+    if (!modelNameValidation(name)) {
+        return res.status(400).json({ message: 'please enter valid name' });
+    }
+    if (status && !['active', 'inactive'].includes(status)) {
+        return res.status(400).json({ message: 'Status must be active or inactive' });
+    }
+    try {
+        const updated = await modelUpdateCategory(id, { name, description, status, image });
+        if (!updated) {
+            return res.status(404).json({ message: 'Category not found' });
+        }
+        return res.status(200).json({ message: 'Category updated successfully' });
+    }
+    catch (error) {
+        if (error.message === 'Category already exists') {
+            return res.status(409).json({ message: 'A category with this name already exists' });
+        }
+        console.error('updateCategory error:', error);
+        return res.status(500).json({ message: 'Internal server error' });
+    }
+}
+
+// POST /api/admin/deletecategories/:id
+const deleteCategory = async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ message: 'Invalid category id' });
+    }
+    try {
+        const deleted = await modelDeleteCategory(id);
+        if (!deleted) {
+            return res.status(404).json({ message: 'Category not found' });
+        }
+        return res.status(200).json({ message: 'Category deleted successfully' });
+    }
+    catch (error) {
+        if (error.code === 'ER_ROW_IS_REFERENCED_2') {
+            return res.status(409).json({ message: 'This category is in use and cannot be deleted' });
+        }
+        console.error('deleteCategory error:', error);
+        return res.status(500).json({ message: 'Internal server error' });
+    }
+}
+
+
+module.exports = { addCategories, getCategories, updateCategory, deleteCategory };
 
 

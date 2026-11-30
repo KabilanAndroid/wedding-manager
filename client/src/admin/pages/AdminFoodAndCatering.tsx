@@ -1,8 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import AddHeadercomponent from "../components/AddHeadercomponent";
 import AddFieldcomponent from "../components/AddFieldcomponent";
-import { api, toApiError } from "../../api/API";
-import { useAdminAuth } from "../context/AdminAuthContext";
 
 const emptyForm = { name: '', description: '', price: '', dietaryType: '' };
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB, same limit as the server
@@ -13,11 +11,8 @@ export function AdminFoodAndCatering() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [saving, setSaving] = useState(false);
   // true once "Add Food & Catering" is clicked, which shows the form
   const [formOpen, setFormOpen] = useState(false);
-  const { token } = useAdminAuth();
 
   // show the picked file as a local preview; free the old preview when it changes
   useEffect(() => {
@@ -41,7 +36,6 @@ export function AdminFoodAndCatering() {
   }
 
   function openForm() {
-    setSuccess('');
     setFormOpen(true);
   }
 
@@ -54,44 +48,13 @@ export function AdminFoodAndCatering() {
 
   //=======================Form Submit===========================//
   async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    // quick checks here; the server checks everything again
-    if (!form.name.trim()) return setError('Name is required.');
-    if (!(Number(form.price) > 0)) return setError('Price must be greater than 0.');
-    if (!form.dietaryType) return setError('Please choose a dietary type.');
-
-    setError('');
-    setSaving(true);
-    // FormData can carry text fields and a file in one request
-    const body = new FormData();
-    body.append('name', form.name);
-    body.append('description', form.description);
-    body.append('price', form.price);
-    body.append('dietaryType', form.dietaryType);
-    if (imageFile) body.append('image', imageFile);
-
-    try {
-      const { data } = await api.post('/admin/foods', body, {
-        headers: {
-          // /admin/foods is behind protectAdmin, so send the admin's login token
-          Authorization: `Bearer ${token}`,
-          // overrides the api client's JSON default; the browser adds the boundary itself
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-      setSuccess(data.message || 'Food item added successfully');
-      closeForm();
-    } catch (err) {
-      setError(toApiError(err).message || 'Could not add food item.');
-    } finally {
-      setSaving(false);
-    }
+    e.preventDefault(); // stop the browser reloading the page on submit
+    // TODO: send form + imageFile to the server
   }
 
   return (
     <main className="container-page py-10">
       <AddHeadercomponent title="Food & Catering" buttonText="Add Food & Catering" onButtonClick={openForm} />
-      {success && <p className="mb-4 text-sm text-green-700">{success}</p>}
       {formOpen && (
       <form onSubmit={handleSubmit} className="w-full max-w-xl rounded-xl border border-line bg-white p-6 shadow-sm">
         <AddFieldcomponent
@@ -147,10 +110,9 @@ export function AdminFoodAndCatering() {
           </button>
           <button
             type="submit"
-            disabled={saving}
-            className="cursor-pointer rounded-lg bg-maroon-900 px-3.5 py-2 text-xs font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="cursor-pointer rounded-lg bg-maroon-900 px-3.5 py-2 text-xs font-bold text-white transition hover:opacity-90"
           >
-            {saving ? 'Saving...' : 'Save'}
+            Save
           </button>
         </div>
       </form>

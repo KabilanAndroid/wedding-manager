@@ -38,6 +38,26 @@
   @apply w-full px-4 sm:px-6 lg:px-10 xl:px-20;
 }
 
+/* Admin sidebar: slim gold scrollbar instead of the default white one */
+@utility admin-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(241 184 71 / 0.35) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgb(241 184 71 / 0.35);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgb(241 184 71 / 0.6);
+  }
+}
+
 @utility eyebrow {
   @apply text-[11px] font-bold tracking-[0.2em] uppercase;
 }

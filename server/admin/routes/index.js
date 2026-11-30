@@ -4,7 +4,8 @@ const express = require('express');
 const { protectAdmin } = require('../middleware/protectAdmin');
 const { login } = require('../controllers/authController');
 const { getUsers } = require('../controllers/usersController');
-const {addCategories} = require('../controllers/categoriesController');
+const { addCategories, getCategories, updateCategory, deleteCategory } = require('../controllers/categoriesController');
+const { addFood, getFoods } = require('../controllers/foodController');
 
 const router = express.Router();
 
@@ -15,7 +16,7 @@ router.post('/addcategories',addCategories);
 
 
 //=======================GET=====================================
-
+router.get('/getcategories',getCategories);
 
 
 //============================MIDDLEWARE========================
@@ -23,5 +24,13 @@ router.post('/addcategories',addCategories);
 router.use(protectAdmin);
 
 router.get('/users', getUsers); // GET /api/admin/users
+
+// Categories (admin only)
+router.post('/updatecategories/:id', updateCategory); // POST /api/admin/updatecategories/:id
+router.post('/deletecategories/:id', deleteCategory); // POST /api/admin/deletecategories/:id
+
+// Food & catering
+router.post('/foods', uploadImage('image'), addFood); // POST /api/admin/foods (form + image file)
+router.get('/foods', getFoods); // GET  /api/admin/foods
 
 module.exports = router;

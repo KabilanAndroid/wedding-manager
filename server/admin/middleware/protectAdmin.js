@@ -10,7 +10,7 @@ const protectAdmin = (req, res, next) => {
     return res.status(401).json({ message: 'Please log in as an admin' });
   }
   try {
-    req.admin = jwt.verify(token, process.env.ADMIN_JWT_SECRET); // { id } from signToken
+    req.admin = jwt.verify(token, process.env.ADMIN_JWT_SECRET, { algorithms: ['HS256'] }); // { id } from signToken
     next();
   } catch {
     res.status(401).json({ message: 'Admin session expired, please log in again' });

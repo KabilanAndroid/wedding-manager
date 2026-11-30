@@ -11,7 +11,7 @@ const protect = (req, res, next) => {
     return res.status(401).json({ message: 'Please log in first' });
   }
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET); // { id } from signToken
+    req.user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] }); // { id } from signToken
     next();
   } catch {
     res.status(401).json({ message: 'Session expired, please log in again' });

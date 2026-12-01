@@ -38,11 +38,11 @@ app.use('/api/admin/auth/login', loginLimiter);
 
 // OTP: stop inbox spam / Gmail blocking — 5 OTP emails per 15 minutes per IP
 const otpLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 5,
+  windowMs: 2 * 60 * 1000,
+  limit: 15,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: { message: 'Too many OTP requests, please try again in 15 minutes' },
+  message: { message: 'Too many OTP requests, please try again in 2 minutes' },
 });
 app.use('/api/auth/send-email-otp', otpLimiter);
 

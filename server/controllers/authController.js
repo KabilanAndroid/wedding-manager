@@ -1,6 +1,7 @@
 // server/controllers/authController.js
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { checkOtp, normalizeEmail } = require('../auth/emailOtp');
 
 const signToken = (user) =>
   jwt.sign({ id: user.id }, process.env.JWT_SECRET, {
@@ -18,14 +19,20 @@ const authResponse = (user) => ({
   },
 });
 
-// POST /api/auth/register
+// POST /api/auth/register  { name, email, phone, password, otp }
+// The account is created ONLY when the emailed code (from /api/auth/send-email-otp) is correct.
 const register = async (req, res) => {
-  const { name, email, phone, password } = req.body;
+  const { name, phone, password, otp } = req.body;
+  const email = normalizeEmail(req.body.email);
   const invalid = User.validate({ name, email, phone, password });
   if (invalid) {
     return res.status(400).json({ message: invalid });
   }
   try {
+    const check = await checkOtp(email, otp);
+    if (!check.ok) {
+      return res.status(check.status).json({ message: check.message });
+    }
     const user = await User.create({ name, email, phone, password });
     res.status(201).json(authResponse(user));
   } catch (error) {
@@ -45,7 +52,8 @@ const login = async (req, res) => {
   }
   try {
     const user = await User.findByEmail(email);
-    if (!user || !(await User.comparePassword(password, user.password))) {
+    // OTP-only users have no password (NULL) — treat them like a wrong password instead of crashing bcrypt
+    if (!user || !user.password || !(await User.comparePassword(password, user.password))) {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
     await User.updateLastLogin(user.id);

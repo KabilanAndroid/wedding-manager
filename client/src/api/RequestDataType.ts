@@ -13,6 +13,8 @@ export interface RegisterRequest {
   email: string;
   phone: string;
   password: string;
+  /** 6-digit code emailed by POST /auth/send-email-otp — the account is created only if it matches. */
+  otp: string;
 }
 
 /* ---------------------------------- Admin -------------------------------- */

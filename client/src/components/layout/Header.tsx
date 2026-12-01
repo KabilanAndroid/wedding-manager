@@ -94,7 +94,7 @@ export function Header() {
                 className="group hidden cursor-pointer flex-col items-start leading-tight sm:flex"
                 title="Sign out"
               >
-                <small className="max-w-32 truncate text-[9px] text-white/75">Hello, {user.name}</small>
+                <small className="max-w-32 truncate text-[9px] text-white/75">Hello, {user.name || user.email}</small>
                 <strong className={actionLabel}>Sign Out</strong>
               </button>
             ) : (

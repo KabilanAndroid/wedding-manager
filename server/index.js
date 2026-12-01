@@ -7,6 +7,8 @@ require('dotenv').config();
 const { connectDB } = require('./db');
 const authRoutes = require('./routes/authRoutes');
 const adminRoutes = require('./admin/routes');
+const otpRoutes = require('./auth/authRoutes'); // sign-up email OTP
+
 
 const app = express();
 
@@ -34,8 +36,19 @@ app.use('/api/auth/login', loginLimiter);
 app.use('/api/auth/register', loginLimiter);
 app.use('/api/admin/auth/login', loginLimiter);
 
+// OTP: stop inbox spam / Gmail blocking — 5 OTP emails per 15 minutes per IP
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { message: 'Too many OTP requests, please try again in 15 minutes' },
+});
+app.use('/api/auth/send-email-otp', otpLimiter);
+
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/auth', otpRoutes);
 app.use('/api/admin', adminRoutes); // admin panel API (server/admin/)
 
 // Test Route

@@ -5,6 +5,9 @@ node_modules/
 .env
 .env.local
 
+# Firebase Admin private key (never commit)
+serviceAccountKey.json
+
 # Vite / Build outputs
 dist/
 build/

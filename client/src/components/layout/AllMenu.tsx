@@ -80,7 +80,7 @@ export function AllMenu({ onClose }: AllMenuProps) {
         >
           <CircleUserRound size={28} aria-hidden="true" />
           <span id={titleId} className="truncate text-lg font-bold">
-            Hello, {user ? user.name : 'sign in'}
+            Hello, {user ? user.name || user.email : 'sign in'}
           </span>
         </button>
 

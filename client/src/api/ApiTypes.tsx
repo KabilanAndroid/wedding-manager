@@ -13,6 +13,7 @@ export const ApiEndpoints: Record<GetApiKey | PostApiKey, string> = {
   register: '/auth/register',
   adminLogin: '/admin/auth/login',
   getAdminUsers: '/admin/users',
+  getFoods: '/services/food',
 };
 
 export type PathParams = Record<string, string | number>;

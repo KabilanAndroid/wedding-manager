@@ -2,7 +2,6 @@
 // Everything under /api/admin
 const express = require('express');
 const { protectAdmin } = require('../middleware/protectAdmin');
-const { uploadImage } = require('../middleware/uploadImage');
 const { login } = require('../controllers/authController');
 const { getUsers } = require('../controllers/usersController');
 const { addCategories, getCategories, updateCategory, deleteCategory } = require('../controllers/categoriesController');

@@ -4,6 +4,7 @@ import type { PopularService } from '../../constants/popularServices';
 import { ServiceCategories } from '../../constants/services';
 import type { ServiceCategoryKey } from '../../constants/services';
 import { ServiceCard } from './ServiceCard';
+import { useGet } from '../../api/API';
 
 type SortKey = 'popular' | 'rating' | 'priceLow' | 'priceHigh';
 
@@ -27,6 +28,8 @@ export function CategoryServiceGrid({ category }: CategoryServiceGridProps) {
     () => ServiceListings.filter((s) => s.category === category).sort(SortOptions[sort].compare),
     [category, sort],
   );
+
+  const Foods = useGet('getFoods', { params: { category } });
 
   return (
     <section className="container-page pt-8 pb-16" aria-label={`${title} services`}>

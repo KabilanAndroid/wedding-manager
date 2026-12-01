@@ -2,6 +2,7 @@
 // Everything under /api/admin
 const express = require('express');
 const { protectAdmin } = require('../middleware/protectAdmin');
+const { uploadImage } = require('../middleware/uploadImage');
 const { login } = require('../controllers/authController');
 const { getUsers } = require('../controllers/usersController');
 const { addCategories, getCategories, updateCategory, deleteCategory } = require('../controllers/categoriesController');
@@ -30,7 +31,7 @@ router.post('/updatecategories/:id', updateCategory); // POST /api/admin/updatec
 router.post('/deletecategories/:id', deleteCategory); // POST /api/admin/deletecategories/:id
 
 // Food & catering
-router.post('/foods', uploadImage('image'), addFood); // POST /api/admin/foods (form + image file)
+router.post('/foods', uploadImage, addFood); // POST /api/admin/foods (form + image file)
 router.get('/foods', getFoods); // GET  /api/admin/foods
 
 module.exports = router;

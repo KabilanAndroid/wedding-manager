@@ -17,7 +17,7 @@ app.use(helmet());
 
 // Only our own frontend may call this API from a browser.
 // Set CLIENT_URL in .env (comma-separated for several, e.g. your live domain).
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173' || 'http://localhost:5174' || 'http://localhost:5175')
   .split(',')
   .map((url) => url.trim());
 app.use(cors({ origin: allowedOrigins }));

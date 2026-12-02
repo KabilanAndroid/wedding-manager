@@ -20,7 +20,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition hover:-translate-y-0.5 hover:shadow-card">
       <div className="relative aspect-[3/2] overflow-hidden bg-gold-50">
-        {imageFailed ? (
+        {imageFailed || !service.image ? (
           <div className="grid size-full place-items-center bg-linear-to-br from-gold-50 via-gold-300/40 to-marigold-600/30 text-marigold-700">
             <Icon size={48} strokeWidth={1.25} aria-hidden="true" />
           </div>
@@ -65,12 +65,18 @@ export function ServiceCard({ service }: ServiceCardProps) {
         </h3>
 
         <div className="mt-auto flex items-center gap-2 pt-6">
-          <span className="inline-flex items-center gap-0.5 rounded bg-green-700 px-1.5 py-0.5 text-[9px] font-bold text-white">
-            {service.rating.toFixed(1)}
-            <Star size={8} className="fill-current" aria-hidden="true" />
-            <span className="sr-only">out of 5</span>
-          </span>
-          <span className="text-[9px] text-muted">{service.reviews} reviews</span>
+          {service.reviews > 0 ? (
+            <>
+              <span className="inline-flex items-center gap-0.5 rounded bg-green-700 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                {service.rating.toFixed(1)}
+                <Star size={8} className="fill-current" aria-hidden="true" />
+                <span className="sr-only">out of 5</span>
+              </span>
+              <span className="text-[9px] text-muted">{service.reviews} reviews</span>
+            </>
+          ) : (
+            <span className="rounded bg-gold-50 px-1.5 py-0.5 text-[9px] font-bold text-marigold-700">New</span>
+          )}
         </div>
 
         <div className="mt-3 flex items-end justify-between border-t border-line pt-3">

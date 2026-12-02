@@ -5,6 +5,7 @@ import { ServiceCategories } from '../../constants/services';
 import type { ServiceCategoryKey } from '../../constants/services';
 import { ServiceCard } from './ServiceCard';
 import { useGet } from '../../api/API';
+import type { FoodItem } from '../../api/ResponseDataType';
 
 type SortKey = 'popular' | 'rating' | 'priceLow' | 'priceHigh';
 
@@ -15,6 +16,25 @@ const SortOptions: Record<SortKey, { label: string; compare: (a: PopularService,
   priceHigh: { label: 'Price: high to low', compare: (a, b) => b.price - a.price },
 };
 
+/**
+ * Turn a food row from the API into the shape ServiceCard expects.
+ * The food table has no vendor, rating or reviews yet, so those get neutral values
+ * (reviews: 0 makes the card show "New" instead of a star rating).
+ */
+function foodToService(food: FoodItem): PopularService {
+  return {
+    id: `food-${food.id}`,
+    category: 'food',
+    vendor: food.categoryName ?? food.dietaryType,
+    title: food.name,
+    rating: 0,
+    reviews: 0,
+    price: Number(food.price), // MySQL DECIMAL arrives as a string like "100.00"
+    priceUnit: 'per plate',
+    image: food.image ?? '',
+  };
+}
+
 interface CategoryServiceGridProps {
   category: ServiceCategoryKey;
 }
@@ -24,12 +44,19 @@ export function CategoryServiceGrid({ category }: CategoryServiceGridProps) {
   const [sort, setSort] = useState<SortKey>('popular');
   const title = ServiceCategories.find((c) => c.key === category)?.navLabel ?? category;
 
-  const services = useMemo(
-    () => ServiceListings.filter((s) => s.category === category).sort(SortOptions[sort].compare),
-    [category, sort],
-  );
+  // Food comes from the API (GET /api/services/food); other categories still use the sample list
+  const isFood = category === 'food';
+  const { data: foodData, error: foodError, loading: foodLoading } = useGet('getFoods', {
+    params: { limit: 50 },
+    enabled: isFood, // don't call the food API on the decoration / photography pages
+  });
 
-  const Foods = useGet('getFoods', { params: { category } });
+  const services = useMemo(() => {
+    const list = isFood
+      ? (foodData?.foods ?? []).map(foodToService)
+      : ServiceListings.filter((s) => s.category === category);
+    return [...list].sort(SortOptions[sort].compare);
+  }, [isFood, foodData, category, sort]);
 
   return (
     <section className="container-page pt-8 pb-16" aria-label={`${title} services`}>
@@ -53,7 +80,13 @@ export function CategoryServiceGrid({ category }: CategoryServiceGridProps) {
         </label>
       </div>
 
-      {services.length === 0 ? (
+      {isFood && foodError ? (
+        <p role="alert" className="rounded-2xl bg-red-50 px-6 py-12 text-center text-sm text-red-700">
+          Could not load food items. {foodError.message}
+        </p>
+      ) : isFood && foodLoading && !foodData ? (
+        <p className="px-6 py-12 text-center text-sm text-muted">Loading food items…</p>
+      ) : services.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line bg-white px-6 py-12 text-center text-sm text-muted">
           Vendors for {title} are coming soon.
         </p>

@@ -7,6 +7,7 @@ require('dotenv').config();
 const { connectDB } = require('./db');
 const authRoutes = require('./routes/authRoutes');
 const adminRoutes = require('./admin/routes');
+const servicesRoutes = require('./routes/servicesRoutes'); // public service listings
 const otpRoutes = require('./auth/authRoutes'); // sign-up email OTP
 
 
@@ -52,6 +53,7 @@ app.use('/api/auth/reset-password', loginLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/auth', otpRoutes);
 app.use('/api/admin', adminRoutes); // admin panel API (server/admin/)
+app.use('/api/services', servicesRoutes); // public listings for the customer site
 
 // Test Route
 app.get('/api/test', (req, res) => {

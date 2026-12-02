@@ -24,7 +24,7 @@ export interface GetApiMap {
   test: { params: void; response: TestResponse };
   getGuests: { params: GetGuestsParams; response: GetGuestsResponse };
   getAdminUsers: { params: void; response: UserListItem[] };
-  getFoods: { params: { category: string }; response: any[] };
+  getFoods: { params: { page?: number; limit?: number }; response: GetAdminFoodsResponse };
   getAdminFoods: { params: { page?: number; limit?: number }; response: GetAdminFoodsResponse };
 }
 

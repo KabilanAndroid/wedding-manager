@@ -19,9 +19,13 @@ const modelAddFood = async ({ categoryId, name, description, price, dietaryType,
 
 // One page of food items + the total count (for "is there more?")
 // Pass categoryId to only get the foods in that category
-const modelGetFoods = async ({ limit = 10, offset = 0, categoryId } = {}) => {
-    const where = categoryId ? 'WHERE f.category_id = ?' : '';
-    const params = categoryId ? [categoryId] : [];
+// Pass status ('active') to hide items the admin switched off (used by the customer site)
+const modelGetFoods = async ({ limit = 10, offset = 0, categoryId, status } = {}) => {
+    const conditions = [];
+    const params = [];
+    if (categoryId) { conditions.push('f.category_id = ?'); params.push(categoryId); }
+    if (status) { conditions.push('f.status = ?'); params.push(status); }
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const [rows] = await pool.query(
         `SELECT f.id, f.category_id AS categoryId, c.name AS categoryName,

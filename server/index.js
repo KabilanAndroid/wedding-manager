@@ -17,7 +17,7 @@ app.use(helmet());
 
 // Only our own frontend may call this API from a browser.
 // Set CLIENT_URL in .env (comma-separated for several, e.g. your live domain).
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173' || 'http://localhost:5174' || 'http://localhost:5175')
   .split(',')
   .map((url) => url.trim());
 app.use(cors({ origin: allowedOrigins }));
@@ -38,11 +38,11 @@ app.use('/api/admin/auth/login', loginLimiter);
 
 // OTP: stop inbox spam / Gmail blocking — 5 OTP emails per 15 minutes per IP
 const otpLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 5,
+  windowMs: 2 * 60 * 1000,
+  limit: 15,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: { message: 'Too many OTP requests, please try again in 15 minutes' },
+  message: { message: 'Too many OTP requests, please try again in 2 minutes' },
 });
 app.use('/api/auth/send-email-otp', otpLimiter);
 app.use('/api/auth/forgot-password', otpLimiter);

@@ -40,6 +40,32 @@ export interface UserListItem extends AuthUser {
   created_at: string;
 }
 
+/* ---------------------------- Food & Catering ---------------------------- */
+
+/** One food item as returned by GET /api/admin/foods. */
+export interface FoodItem {
+  id: number;
+  categoryId: number | null;
+  categoryName: string | null;
+  name: string;
+  description: string | null;
+  /** MySQL DECIMAL arrives as a string, e.g. "450.00" */
+  price: string | number;
+  dietaryType: 'Vegetarian' | 'Non-Vegetarian';
+  /** Cloudinary URL, or null if no image was uploaded */
+  image: string | null;
+  status: 'active' | 'inactive';
+}
+
+export interface GetAdminFoodsResponse {
+  message: string;
+  foods: FoodItem[];
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+}
+
 /* --------------------------------- Guests -------------------------------- */
 
 export interface Guest {

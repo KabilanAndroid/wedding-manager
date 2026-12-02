@@ -12,6 +12,7 @@ import type {
 import type {
   AdminLoginResponse,
   AuthResponse,
+  GetAdminFoodsResponse,
   GetGuestsResponse,
   Guest,
   TestResponse,
@@ -24,6 +25,7 @@ export interface GetApiMap {
   getGuests: { params: GetGuestsParams; response: GetGuestsResponse };
   getAdminUsers: { params: void; response: UserListItem[] };
   getFoods: { params: { category: string }; response: any[] };
+  getAdminFoods: { params: { page?: number; limit?: number }; response: GetAdminFoodsResponse };
 }
 
 /** POST endpoints: request body + response. */

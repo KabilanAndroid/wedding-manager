@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 
-export type AuthMode = 'login' | 'register';
+// 'forgot' = ask for the email; 'reset' = opened from the Firebase reset link (?mode=resetPassword&oobCode=…)
+export type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
 
 export interface AuthModalContextValue {
   /** Open the modal on the given form. */

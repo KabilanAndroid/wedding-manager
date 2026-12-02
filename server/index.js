@@ -45,6 +45,8 @@ const otpLimiter = rateLimit({
   message: { message: 'Too many OTP requests, please try again in 15 minutes' },
 });
 app.use('/api/auth/send-email-otp', otpLimiter);
+app.use('/api/auth/forgot-password', otpLimiter);
+app.use('/api/auth/reset-password', loginLimiter);
 
 // Routes
 app.use('/api/auth', authRoutes);

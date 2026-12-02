@@ -2,7 +2,15 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent, MouseEvent } from 'react';
 import { ArrowLeft, MoveRight, X } from 'lucide-react';
 import { toApiError, usePost } from '../../api/API';
-import { sendSignUpOtp, type SignUpFields } from '../../authApi';
+import {
+  completePasswordReset,
+  firebaseMessage,
+  getResetEmail,
+  loginWithFirebasePassword,
+  requestPasswordReset,
+  sendSignUpOtp,
+  type SignUpFields,
+} from '../../authApi';
 import { useAuth } from '../../context/AuthContext';
 import type { AuthMode } from '../../context/AuthModalContext';
 import { TextField } from '../common/TextField';
@@ -33,6 +41,22 @@ const Copy = {
     switchPrompt: 'Already registered?',
     switchLabel: 'Log in',
   },
+  forgot: {
+    eyebrow: 'Forgot password',
+    title: 'Reset your password',
+    lede: "Enter your email and we'll send you a link to set a new password.",
+    submit: 'Send reset link',
+    switchPrompt: 'Remembered it?',
+    switchLabel: 'Log in',
+  },
+  reset: {
+    eyebrow: 'Almost done',
+    title: 'Set a new password',
+    lede: 'Choose a new password for your account.',
+    submit: 'Save password',
+    switchPrompt: 'Remembered it?',
+    switchLabel: 'Log in',
+  },
 } as const satisfies Record<AuthMode, Record<string, string>>;
 
 const submitButton =
@@ -53,18 +77,26 @@ function field(form: FormData, name: string): string {
 
 /* ============================== LOG IN: email + password ============================== */
 
-function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
+function LoginForm({ onSignedIn, onForgot }: { onSignedIn: () => void; onForgot: () => void }) {
   const auth = useAuth();
   const login = usePost('login');
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const email = field(form, 'email');
+    const password = String(form.get('password') ?? '');
     try {
-      auth.signIn(await login.mutate({ email: field(form, 'email'), password: String(form.get('password') ?? '') }));
+      auth.signIn(await login.mutate({ email, password }));
       onSignedIn();
     } catch {
-      // usePost already exposes the error; it's rendered below.
+      // Maybe the password was just changed on Firebase's reset page → check it with Firebase
+      try {
+        auth.signIn(await loginWithFirebasePassword(email, password));
+        onSignedIn();
+      } catch {
+        // Not a Firebase password either → login.error is shown below
+      }
     }
   };
 
@@ -89,6 +121,13 @@ function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
         autoComplete="current-password"
         required
       />
+      <button
+        type="button"
+        onClick={onForgot}
+        className="-mt-2 w-fit cursor-pointer justify-self-end text-[11px] font-semibold text-marigold-700 hover:underline"
+      >
+        Forgot password?
+      </button>
 
       {login.error && <ErrorBox message={login.error.message} />}
 
@@ -262,6 +301,123 @@ function SignUpWithOtp({ onSignedIn }: { onSignedIn: () => void }) {
   );
 }
 
+/* ================== FORGOT PASSWORD: email → Firebase sends the reset link ================== */
+
+function ForgotPasswordForm() {
+  const [email, setEmail] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setSending(true);
+    try {
+      await requestPasswordReset(email.trim().toLowerCase());
+      setSent(true);
+    } catch (err) {
+      setError(firebaseMessage(err) ?? toApiError(err).message ?? 'Could not send the link. Please try again.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <p role="status" className="mt-6 rounded-lg bg-green-50 px-3.5 py-3 text-xs leading-relaxed text-green-800">
+        If <strong>{email.trim()}</strong> has an account, we've sent a link to reset your password. Check your inbox
+        (and spam folder). After changing it, come back here and log in with your new password.
+      </p>
+    );
+  }
+
+  return (
+    <form className="mt-6 grid gap-4.5" onSubmit={handleSubmit}>
+      <TextField label="Email" name="email" type="email" prefix="@" placeholder="you@example.com" autoComplete="email"
+        value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+
+      {error && <ErrorBox message={error} />}
+
+      <button type="submit" disabled={sending} className={submitButton}>
+        {sending ? 'Sending link…' : 'Send reset link'}
+        <MoveRight size={18} aria-hidden="true" />
+      </button>
+    </form>
+  );
+}
+
+/* ============ RESET PASSWORD: opened from the Firebase email link (?oobCode=…) ============ */
+
+function ResetPasswordForm({ onSignedIn }: { onSignedIn: () => void }) {
+  const auth = useAuth();
+  const [oobCode] = useState(() => new URLSearchParams(window.location.search).get('oobCode') ?? '');
+  const [email, setEmail] = useState<string | null>(null); // email the link belongs to
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  // Remove ?mode=…&oobCode=… from the address bar so the link is not reused on refresh
+  useEffect(() => {
+    window.history.replaceState(null, '', window.location.pathname);
+  }, []);
+
+  // Check the link is still valid and find out which email it is for
+  useEffect(() => {
+    getResetEmail(oobCode)
+      .then(setEmail)
+      .catch((err) => setError(firebaseMessage(err) ?? 'This reset link is not valid.'));
+  }, [oobCode]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!email) return;
+    if (password !== confirm) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setError('');
+    setSaving(true);
+    try {
+      auth.signIn(await completePasswordReset(oobCode, email, password)); // password saved → signed in
+      onSignedIn();
+    } catch (err) {
+      setError(firebaseMessage(err) ?? toApiError(err).message ?? 'Could not reset password.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!email) {
+    return (
+      <div className="mt-6">
+        {error ? <ErrorBox message={error} /> : <p className="text-center text-xs text-muted">Checking your link…</p>}
+      </div>
+    );
+  }
+
+  return (
+    <form className="mt-6 grid gap-4.5" onSubmit={handleSubmit}>
+      <p className="rounded-lg bg-gold-50 px-3.5 py-2.5 text-xs text-ink">
+        Resetting the password for <strong>{email}</strong>
+      </p>
+      <TextField label="New password" name="password" type="password" prefix="•" placeholder="At least 8 characters"
+        autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)}
+        required autoFocus />
+      <TextField label="Confirm password" name="confirm" type="password" prefix="•" placeholder="Type it again"
+        autoComplete="new-password" minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+
+      {error && <ErrorBox message={error} />}
+
+      <button type="submit" disabled={saving} className={submitButton}>
+        {saving ? 'Saving…' : 'Save password'}
+        <MoveRight size={18} aria-hidden="true" />
+      </button>
+    </form>
+  );
+}
+
 /* ===================================== MODAL ===================================== */
 
 export function AuthModal({ mode, onModeChange, onClose }: AuthModalProps) {
@@ -280,7 +436,7 @@ export function AuthModal({ mode, onModeChange, onClose }: AuthModalProps) {
   }, []);
 
   const switchMode = () => {
-    onModeChange(mode === 'login' ? 'register' : 'login');
+    onModeChange(mode === 'login' ? 'register' : 'login'); // forgot / reset → back to Log in
   };
 
   const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
@@ -328,7 +484,11 @@ export function AuthModal({ mode, onModeChange, onClose }: AuthModalProps) {
 
         {/* key={mode} resets each form when switching between Log in and Create account */}
         {mode === 'login' ? (
-          <LoginForm key="login" onSignedIn={onClose} />
+          <LoginForm key="login" onSignedIn={onClose} onForgot={() => onModeChange('forgot')} />
+        ) : mode === 'forgot' ? (
+          <ForgotPasswordForm key="forgot" />
+        ) : mode === 'reset' ? (
+          <ResetPasswordForm key="reset" onSignedIn={onClose} />
         ) : (
           <SignUpWithOtp key="register" onSignedIn={onClose} />
         )}

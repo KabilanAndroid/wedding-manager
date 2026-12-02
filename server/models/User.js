@@ -43,4 +43,10 @@ const updateLastLogin = (id) => pool.query('UPDATE users SET last_login = NOW() 
 // Compare a plain-text password with the stored hash
 const comparePassword = (candidatePassword, hash) => bcrypt.compare(candidatePassword, hash);
 
-module.exports = { validate, findByEmail, findAll, create, updateLastLogin, comparePassword };
+// Forgot password: save a new (hashed) password
+const updatePassword = async (id, password) => {
+  const hash = await bcrypt.hash(password, 10);
+  await pool.query('UPDATE users SET password = ? WHERE id = ?', [hash, id]);
+};
+
+module.exports = { validate, findByEmail, findAll, create, updateLastLogin, comparePassword, updatePassword };

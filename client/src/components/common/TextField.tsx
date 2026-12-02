@@ -1,5 +1,6 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { InputHTMLAttributes } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 
 interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'prefix'> {
   label: string;
@@ -8,8 +9,10 @@ interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'pr
   prefix?: string;
 }
 
-export function TextField({ label, prefix, className = '', ...input }: TextFieldProps) {
+export function TextField({ label, prefix, className = '', type, ...input }: TextFieldProps) {
   const id = useId();
+  const isPassword = type === 'password';
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
     <div className="grid gap-2">
@@ -24,9 +27,22 @@ export function TextField({ label, prefix, className = '', ...input }: TextField
         )}
         <input
           id={id}
-          className={`size-full min-w-0 bg-transparent pr-4 text-[15px] text-ink placeholder:text-muted/80 focus:outline-none ${prefix ? '' : 'pl-4'} ${className}`}
+          type={isPassword && showPassword ? 'text' : type}
+          className={`size-full min-w-0 bg-transparent text-[15px] text-ink placeholder:text-muted/80 focus:outline-none ${isPassword ? 'pr-1' : 'pr-4'} ${prefix ? '' : 'pl-4'} ${className}`}
           {...input}
         />
+        {/* Eye button: show / hide the password */}
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShowPassword((show) => !show)}
+            className="grid size-11 shrink-0 cursor-pointer place-items-center text-muted transition hover:text-marigold-700"
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            aria-pressed={showPassword}
+          >
+            {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          </button>
+        )}
       </div>
     </div>
   );

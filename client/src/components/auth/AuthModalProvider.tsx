@@ -5,7 +5,11 @@ import type { AuthMode } from '../../context/AuthModalContext';
 import { AuthModal } from './AuthModal';
 
 export function AuthModalProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<AuthMode | null>(null);
+  // The Firebase reset email links back to our site with ?mode=resetPassword&oobCode=… → open "Set new password"
+  const [mode, setMode] = useState<AuthMode | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('mode') === 'resetPassword' && params.get('oobCode') ? 'reset' : null;
+  });
 
   const value = useMemo(() => ({ open: setMode, close: () => setMode(null) }), []);
 

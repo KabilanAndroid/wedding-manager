@@ -6,8 +6,13 @@ import { api, toApiError, useGet } from "../../api/API";
 import { useAdminAuth } from "../context/AdminAuthContext";
 import { formatRupees } from "../../utils/format";
 
-// itemType holds the dropdown label ('Single' / 'Combo'); it's lower-cased when sent to the server
-const emptyForm = { name: '', itemType: 'Single', description: '', price: '', dietaryType: '' };
+// itemType is exactly what the server stores: 'single' or 'combo'
+const emptyForm = { name: '', itemType: 'single', description: '', price: '', dietaryType: '' };
+
+const ItemTypeChoices = [
+  { value: 'single', label: 'Single item', hint: 'One dish, e.g. Chicken 65' },
+  { value: 'combo', label: 'Combo', hint: 'A meal / package of several dishes' },
+];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB, same limit as the server
 
 export function AdminFoodAndCatering() {
@@ -80,7 +85,7 @@ export function AdminFoodAndCatering() {
     //    The field names must match what the server reads (req.body.* and upload.single('image')).
     const body = new FormData();
     body.append('name', form.name.trim());
-    body.append('itemType', form.itemType.toLowerCase()); // 'single' or 'combo'
+    body.append('itemType', form.itemType); // 'single' or 'combo'
     body.append('price', form.price);
     body.append('dietaryType', form.dietaryType);
     if (form.description.trim()) body.append('description', form.description.trim());
@@ -110,20 +115,41 @@ export function AdminFoodAndCatering() {
       <AddHeadercomponent title="Food & Catering" buttonText="Add Food & Catering" onButtonClick={openForm} />
       {formOpen && (
       <form onSubmit={handleSubmit} className="w-full max-w-xl rounded-xl border border-line bg-white p-6 shadow-sm">
+        {/* Combo or single item: two big choices instead of a dropdown, so it can't be missed */}
+        <fieldset className="mb-4">
+          <legend className="mb-1 block text-xs font-semibold text-ink">Add this as</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {ItemTypeChoices.map((choice) => {
+              const selected = form.itemType === choice.value;
+              return (
+                <label
+                  key={choice.value}
+                  className={`cursor-pointer rounded-lg border px-3 py-2.5 transition ${
+                    selected ? 'border-maroon-900 bg-maroon-900 text-white' : 'border-line bg-white text-ink hover:bg-gray-50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="itemType"
+                    value={choice.value}
+                    checked={selected}
+                    onChange={() => setForm({ ...form, itemType: choice.value })}
+                    className="sr-only"
+                  />
+                  <span className="block text-xs font-bold">{choice.label}</span>
+                  <span className={`block text-[11px] ${selected ? 'text-white/80' : 'text-muted'}`}>{choice.hint}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
         <AddFieldcomponent
           label="Name"
           autoFocus
           value={form.name}
           onChange={(name) => setForm({ ...form, name })}
-          placeholder="e.g. South Indian Veg Buffet"
-        />
-
-        <AddFieldcomponent
-          label="Type"
-          value={form.itemType}
-          onChange={(itemType) => setForm({ ...form, itemType })}
-          dropdownOptions={['Single', 'Combo']}
-          hint="Combo = a meal or package with several dishes."
+          placeholder={form.itemType === 'combo' ? 'e.g. South Indian Wedding Meals' : 'e.g. Chicken Biriyani'}
         />
 
         <AddFieldcomponent

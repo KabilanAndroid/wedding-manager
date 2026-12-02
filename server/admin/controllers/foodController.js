@@ -1,11 +1,12 @@
 // server/admin/controllers/foodController.js
-const { DIETARY_TYPES, STATUSES, modelAddFood, modelGetFoods } = require('../models/Food');
+const { DIETARY_TYPES, STATUSES, ITEM_TYPES, modelAddFood, modelGetFoods } = require('../models/Food');
 const { uploadImage, deleteImage } = require('../../config/cloudinary');
 
-// POST /api/admin/foods  (multipart form: name, price, dietaryType, description?, categoryId?, status?, image?)
+// POST /api/admin/foods  (multipart form: name, price, dietaryType, itemType?, description?, categoryId?, status?, image?)
 // The form arrives as text, so numbers have to be converted here.
 const addFood = async (req, res) => {
     const { name, description, dietaryType, status } = req.body;
+    const itemType = req.body.itemType || 'single';
     const price = Number(req.body.price);
     const categoryId = req.body.categoryId ? Number(req.body.categoryId) : null;
 
@@ -18,6 +19,9 @@ const addFood = async (req, res) => {
     }
     if (!DIETARY_TYPES.includes(dietaryType)) {
         return res.status(400).json({ message: `dietaryType must be one of: ${DIETARY_TYPES.join(', ')}` });
+    }
+    if (!ITEM_TYPES.includes(itemType)) {
+        return res.status(400).json({ message: `itemType must be one of: ${ITEM_TYPES.join(', ')}` });
     }
     if (status && !STATUSES.includes(status)) {
         return res.status(400).json({ message: 'Status must be active or inactive' });
@@ -37,6 +41,7 @@ const addFood = async (req, res) => {
         const id = await modelAddFood({
             categoryId,
             name,
+            itemType,
             description,
             price,
             dietaryType,

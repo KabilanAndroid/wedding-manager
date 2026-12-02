@@ -6,7 +6,8 @@ import { api, toApiError, useGet } from "../../api/API";
 import { useAdminAuth } from "../context/AdminAuthContext";
 import { formatRupees } from "../../utils/format";
 
-const emptyForm = { name: '', description: '', price: '', dietaryType: '' };
+// itemType holds the dropdown label ('Single' / 'Combo'); it's lower-cased when sent to the server
+const emptyForm = { name: '', itemType: 'Single', description: '', price: '', dietaryType: '' };
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB, same limit as the server
 
 export function AdminFoodAndCatering() {
@@ -79,6 +80,7 @@ export function AdminFoodAndCatering() {
     //    The field names must match what the server reads (req.body.* and upload.single('image')).
     const body = new FormData();
     body.append('name', form.name.trim());
+    body.append('itemType', form.itemType.toLowerCase()); // 'single' or 'combo'
     body.append('price', form.price);
     body.append('dietaryType', form.dietaryType);
     if (form.description.trim()) body.append('description', form.description.trim());
@@ -114,6 +116,14 @@ export function AdminFoodAndCatering() {
           value={form.name}
           onChange={(name) => setForm({ ...form, name })}
           placeholder="e.g. South Indian Veg Buffet"
+        />
+
+        <AddFieldcomponent
+          label="Type"
+          value={form.itemType}
+          onChange={(itemType) => setForm({ ...form, itemType })}
+          dropdownOptions={['Single', 'Combo']}
+          hint="Combo = a meal or package with several dishes."
         />
 
         <AddFieldcomponent
@@ -191,6 +201,7 @@ export function AdminFoodAndCatering() {
                 <tr>
                   <th className="px-4 py-3 font-semibold">Image</th>
                   <th className="px-4 py-3 font-semibold">Name</th>
+                  <th className="px-4 py-3 font-semibold">Type</th>
                   <th className="px-4 py-3 font-semibold">Dietary</th>
                   <th className="px-4 py-3 font-semibold">Price / plate</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
@@ -212,6 +223,7 @@ export function AdminFoodAndCatering() {
                       <p className="font-semibold">{f.name}</p>
                       {f.description && <p className="line-clamp-1 text-xs text-muted">{f.description}</p>}
                     </td>
+                    <td className="px-4 py-3 capitalize">{f.itemType}</td>
                     <td className="px-4 py-3">
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${

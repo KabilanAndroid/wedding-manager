@@ -48,6 +48,8 @@ export interface FoodItem {
   categoryId: number | null;
   categoryName: string | null;
   name: string;
+  /** 'combo' = meal / package, 'single' = one dish */
+  itemType: 'single' | 'combo';
   description: string | null;
   /** MySQL DECIMAL arrives as a string, e.g. "450.00" */
   price: string | number;

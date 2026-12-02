@@ -35,6 +35,30 @@ function foodToService(food: FoodItem): PopularService {
   };
 }
 
+/** A section on the page (e.g. "Single items") holding one or more card lists (e.g. Veg, Non-Veg). */
+interface Subgroup {
+  key: string;
+  heading: string | null;
+  diet?: FoodItem['dietaryType'];
+  items: PopularService[];
+}
+interface Group {
+  key: string;
+  heading: string | null;
+  subgroups: Subgroup[];
+}
+
+/** The familiar Indian food mark: green square + dot for veg, red for non-veg. */
+function DietMark({ diet }: { diet?: FoodItem['dietaryType'] }) {
+  if (!diet) return null;
+  const color = diet === 'Vegetarian' ? 'border-green-700 text-green-700' : 'border-red-700 text-red-700';
+  return (
+    <span className={`grid size-3.5 place-items-center rounded-[3px] border-[1.5px] ${color}`} aria-hidden="true">
+      <span className="size-1.5 rounded-full bg-current" />
+    </span>
+  );
+}
+
 interface CategoryServiceGridProps {
   category: ServiceCategoryKey;
 }
@@ -51,18 +75,46 @@ export function CategoryServiceGrid({ category }: CategoryServiceGridProps) {
     enabled: isFood, // don't call the food API on the decoration / photography pages
   });
 
-  const services = useMemo(() => {
-    const list = isFood
-      ? (foodData?.foods ?? []).map(foodToService)
-      : ServiceListings.filter((s) => s.category === category);
-    return [...list].sort(SortOptions[sort].compare);
+  // Food is split into sections: Combos, then Single items (which is split again into Veg / Non-Veg).
+  // Other categories are one plain list. Every list is sorted on its own; empty ones are hidden.
+  const groups = useMemo((): Group[] => {
+    const compare = SortOptions[sort].compare;
+    if (!isFood) {
+      const items = ServiceListings.filter((s) => s.category === category).sort(compare);
+      return [{ key: 'all', heading: null, subgroups: [{ key: 'all', heading: null, items }] }];
+    }
+    const foods = foodData?.foods ?? [];
+    const pick = (type: FoodItem['itemType'], diet?: FoodItem['dietaryType']) =>
+      foods
+        .filter((f) => f.itemType === type && (!diet || f.dietaryType === diet))
+        .map(foodToService)
+        .sort(compare);
+
+    const all: Group[] = [
+      { key: 'combo', heading: 'Combos', subgroups: [{ key: 'combo', heading: null, items: pick('combo') }] },
+      {
+        key: 'single',
+        heading: 'Single items',
+        subgroups: [
+          { key: 'veg', heading: 'Vegetarian', diet: 'Vegetarian', items: pick('single', 'Vegetarian') },
+          { key: 'nonveg', heading: 'Non-Vegetarian', diet: 'Non-Vegetarian', items: pick('single', 'Non-Vegetarian') },
+        ],
+      },
+    ];
+    // drop empty subgroups, then groups left with nothing
+    return all
+      .map((g) => ({ ...g, subgroups: g.subgroups.filter((s) => s.items.length > 0) }))
+      .filter((g) => g.subgroups.length > 0);
   }, [isFood, foodData, category, sort]);
+
+  const countOf = (g: Group) => g.subgroups.reduce((sum, s) => sum + s.items.length, 0);
+  const total = groups.reduce((sum, g) => sum + countOf(g), 0);
 
   return (
     <section className="container-page pt-8 pb-16" aria-label={`${title} services`}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          <strong className="text-ink">{services.length}</strong> {services.length === 1 ? 'service' : 'services'}
+          <strong className="text-ink">{total}</strong> {total === 1 ? 'service' : 'services'}
         </p>
         <label className="flex items-center gap-2 text-xs text-muted">
           Sort by
@@ -86,18 +138,41 @@ export function CategoryServiceGrid({ category }: CategoryServiceGridProps) {
         </p>
       ) : isFood && foodLoading && !foodData ? (
         <p className="px-6 py-12 text-center text-sm text-muted">Loading food items…</p>
-      ) : services.length === 0 ? (
+      ) : total === 0 ? (
         <p className="rounded-2xl border border-dashed border-line bg-white px-6 py-12 text-center text-sm text-muted">
           Vendors for {title} are coming soon.
         </p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {services.map((service) => (
-            <li key={service.id}>
-              <ServiceCard service={service} />
-            </li>
+        <div className="space-y-10">
+          {groups.map((group) => (
+            <div key={group.key}>
+              {group.heading && (
+                <h2 className="mb-4 text-lg font-medium text-maroon-900">
+                  {group.heading} <span className="text-sm text-muted">({countOf(group)})</span>
+                </h2>
+              )}
+              <div className="space-y-6">
+                {group.subgroups.map((sub) => (
+                  <div key={sub.key}>
+                    {sub.heading && (
+                      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
+                        <DietMark diet={sub.diet} />
+                        {sub.heading} <span className="font-normal text-muted">({sub.items.length})</span>
+                      </h3>
+                    )}
+                    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                      {sub.items.map((service) => (
+                        <li key={service.id}>
+                          <ServiceCard service={service} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </section>
   );

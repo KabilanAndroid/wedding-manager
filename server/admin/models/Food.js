@@ -1,9 +1,11 @@
+// server/admin/models/Food.js
+// All SQL for the food_items table (see migrations 004 and 006)
 const { pool } = require('../../db');
 
 const DIETARY_TYPES = ['Vegetarian', 'Non-Vegetarian'];
 const STATUSES = ['active', 'inactive'];
 
-// Insert one food item, returns the new id
+// Save one food item, returns its new id
 const modelAddFood = async ({ categoryId, name, description, price, dietaryType, imageUrl, imagePublicId, status }) => {
     const [result] = await pool.query(
         `INSERT INTO food_items
@@ -13,21 +15,30 @@ const modelAddFood = async ({ categoryId, name, description, price, dietaryType,
          imageUrl ?? null, imagePublicId ?? null, status ?? 'active']
     );
     return result.insertId;
-}
+};
 
-// One page of food items (with their category name) + the total count
-const modelGetFoods = async ({ limit = 10, offset = 0 } = {}) => {
+// One page of food items + the total count (for "is there more?")
+// Pass categoryId to only get the foods in that category
+const modelGetFoods = async ({ limit = 10, offset = 0, categoryId } = {}) => {
+    const where = categoryId ? 'WHERE f.category_id = ?' : '';
+    const params = categoryId ? [categoryId] : [];
+
     const [rows] = await pool.query(
-        `SELECT f.id, f.name, f.description, f.price, f.dietary_type AS dietaryType,
-                f.image_url AS image, f.status, f.category_id AS categoryId, c.name AS categoryName
+        `SELECT f.id, f.category_id AS categoryId, c.name AS categoryName,
+                f.name, f.description, f.price, f.dietary_type AS dietaryType,
+                f.image_url AS image, f.status
            FROM food_items f
            LEFT JOIN categories c ON c.id = f.category_id
-          ORDER BY f.id
+           ${where}
+          ORDER BY f.id DESC
           LIMIT ? OFFSET ?`,
-        [limit, offset]
+        [...params, limit, offset]
     );
-    const [[{ total }]] = await pool.query("SELECT COUNT(*) AS total FROM food_items");
+    const [[{ total }]] = await pool.query(
+        `SELECT COUNT(*) AS total FROM food_items f ${where}`,
+        params
+    );
     return { rows, total };
-}
+};
 
 module.exports = { DIETARY_TYPES, STATUSES, modelAddFood, modelGetFoods };

@@ -15,6 +15,9 @@ export const ApiEndpoints: Record<GetApiKey | PostApiKey, string> = {
   getAdminUsers: '/admin/users',
   getFoods: '/services/food',
   getAdminFoods: '/admin/foods',
+  getCart: '/cart',
+  addToCart: '/cart/items',
+  placeOrder: '/orders',
 };
 
 export type PathParams = Record<string, string | number>;

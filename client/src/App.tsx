@@ -6,6 +6,7 @@ import { CartProvider } from './components/cart/CartProvider';
 import { Header } from './components/layout/Header';
 import { useNavigation, useRouteParams } from './hooks/useNavigation';
 import type { RouteKey } from './constants/routes';
+import { CartPage } from './pages/CartPage';
 import { HomePage } from './pages/HomePage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { AllServicesPage, CategoryPages } from './pages/services';
@@ -13,7 +14,7 @@ import type { ServiceCategoryKey } from './constants/services';
 
 // Customer routes without a real page yet. Every admin* route belongs to AdminApp, so new admin
 // pages never need to be listed here.
-type PlaceholderRoute = Exclude<RouteKey, 'home' | 'services' | 'serviceCategory' | `admin${string}`>;
+type PlaceholderRoute = Exclude<RouteKey, 'home' | 'services' | 'serviceCategory' | 'cart' | `admin${string}`>;
 
 const PageTitles: Record<PlaceholderRoute, string> = {
   guests: 'Guests',
@@ -25,7 +26,6 @@ const PageTitles: Record<PlaceholderRoute, string> = {
   search: 'Search results',
   deals: 'Function Day Deals',
   bookings: 'Your bookings',
-  cart: 'Cart',
   account: 'Family account',
 };
 
@@ -42,13 +42,16 @@ function App() {
 
   return (
     <AuthProvider>
-      <CartProvider>
-        <AuthModalProvider>
+      {/* CartProvider opens the login popup, so it sits inside AuthModalProvider */}
+      <AuthModalProvider>
+        <CartProvider>
           <Header />
           {route === 'home' ? (
             <HomePage />
           ) : route === 'services' ? (
             <AllServicesPage />
+          ) : route === 'cart' ? (
+            <CartPage />
           ) : CategoryPage ? (
             <CategoryPage />
           ) : (
@@ -61,8 +64,8 @@ function App() {
           >
             <CircleHelp size={22} aria-hidden="true" />
           </button>
-        </AuthModalProvider>
-      </CartProvider>
+        </CartProvider>
+      </AuthModalProvider>
     </AuthProvider>
   );
 }

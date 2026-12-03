@@ -15,6 +15,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const [saved, setSaved] = useState(false);
   const inCart = cart.has(service.id);
+  const saving = cart.isPending(service.id);
   const Icon = CategoryIcons[service.category];
 
   return (
@@ -84,20 +85,28 @@ export function ServiceCard({ service }: ServiceCardProps) {
             <span className="block text-base font-bold text-ink">{formatRupees(service.price)}</span>
             <span className="text-[9px] text-muted">{service.priceUnit}</span>
           </p>
-          <button
-            type="button"
-            onClick={() => cart.toggle(service.id)}
-            aria-pressed={inCart}
-            aria-label={inCart ? `Remove ${service.title} from cart` : `Add ${service.title} to cart`}
-            className={`relative z-10 inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-lg border px-3.5 text-[10px] font-bold transition ${
-              inCart
-                ? 'border-marigold-600 bg-marigold-600 text-white hover:bg-marigold-700'
-                : 'border-marigold-600 bg-gold-50 text-marigold-700 hover:bg-gold-300/40'
-            }`}
-          >
-            {inCart && <Check size={12} aria-hidden="true" />}
-            {inCart ? 'Added' : 'Add'}
-          </button>
+          {cart.canAdd(service.id) ? (
+            <button
+              type="button"
+              onClick={() => cart.toggle(service.id)}
+              disabled={saving}
+              aria-pressed={inCart}
+              aria-label={inCart ? `Remove ${service.title} from cart` : `Add ${service.title} to cart`}
+              className={`relative z-10 inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-lg border px-3.5 text-[10px] font-bold transition disabled:cursor-wait disabled:opacity-70 ${
+                inCart
+                  ? 'border-marigold-600 bg-marigold-600 text-white hover:bg-marigold-700'
+                  : 'border-marigold-600 bg-gold-50 text-marigold-700 hover:bg-gold-300/40'
+              }`}
+            >
+              {inCart && <Check size={12} aria-hidden="true" />}
+              {inCart ? 'Added' : 'Add'}
+            </button>
+          ) : (
+            // Sample-data services can't be saved to the cart until they exist in the database
+            <span className="relative z-10 inline-flex h-7.5 items-center rounded-lg border border-line px-3.5 text-[10px] font-bold text-muted">
+              Soon
+            </span>
+          )}
         </div>
       </div>
     </article>

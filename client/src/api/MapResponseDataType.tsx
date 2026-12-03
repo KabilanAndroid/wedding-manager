@@ -12,9 +12,11 @@ import type {
 import type {
   AdminLoginResponse,
   AuthResponse,
+  CartResponse,
   GetAdminFoodsResponse,
   GetGuestsResponse,
   Guest,
+  PlaceOrderResponse,
   TestResponse,
   UserListItem,
 } from './ResponseDataType';
@@ -26,6 +28,7 @@ export interface GetApiMap {
   getAdminUsers: { params: void; response: UserListItem[] };
   getFoods: { params: { page?: number; limit?: number }; response: GetAdminFoodsResponse };
   getAdminFoods: { params: { page?: number; limit?: number }; response: GetAdminFoodsResponse };
+  getCart: { params: void; response: CartResponse };
 }
 
 /** POST endpoints: request body + response. */
@@ -34,6 +37,8 @@ export interface PostApiMap {
   register: { request: RegisterRequest; response: AuthResponse };
   createGuest: { request: CreateGuestRequest; response: Guest };
   adminLogin: { request: AdminLoginRequest; response: AdminLoginResponse };
+  addToCart: { request: { foodId: number }; response: CartResponse };
+  placeOrder: { request: void; response: PlaceOrderResponse };
 }
 
 export type GetApiKey = keyof GetApiMap;

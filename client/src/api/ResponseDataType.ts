@@ -68,6 +68,43 @@ export interface GetAdminFoodsResponse {
   hasMore: boolean;
 }
 
+/* ---------------------------------- Cart --------------------------------- */
+
+/** One line in the logged-in user's cart (GET/POST/DELETE /api/cart...). */
+export interface CartItem {
+  foodId: number;
+  name: string;
+  itemType: FoodItem['itemType'];
+  dietaryType: FoodItem['dietaryType'];
+  /** MySQL DECIMAL arrives as a string, e.g. "100.00" */
+  price: string | number;
+  image: string | null;
+  quantity: number;
+  addedAt: string;
+}
+
+/** Every cart endpoint replies with the whole cart. */
+export interface CartResponse {
+  message: string;
+  items: CartItem[];
+  count: number;
+}
+
+/* --------------------------------- Orders -------------------------------- */
+
+/** POST /api/orders — the order made from the cart at checkout. */
+export interface PlacedOrder {
+  id: number;
+  status: 'placed' | 'confirmed' | 'cancelled';
+  total: number;
+  items: Pick<CartItem, 'foodId' | 'name' | 'itemType' | 'dietaryType' | 'price' | 'quantity'>[];
+}
+
+export interface PlaceOrderResponse {
+  message: string;
+  order: PlacedOrder;
+}
+
 /* --------------------------------- Guests -------------------------------- */
 
 export interface Guest {

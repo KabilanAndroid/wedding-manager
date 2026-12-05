@@ -107,21 +107,20 @@ export interface PlaceOrderResponse {
 
 /* -------------------------------- Payments ------------------------------- */
 
-/** POST /api/payments/create-order — a PayPal payment was started for the cart. */
+/** POST /api/payments/create-order — a Cashfree payment was started for the cart. */
 export interface CreatePaymentOrderResponse {
   message: string;
-  /** our order id (status 'pending_payment') */
+  /** our order id (status 'pending_payment'); sent back to /verify afterwards */
   orderId: number;
-  /** PayPal's order id: the PayPal popup is opened with this */
-  paypalOrderId: string;
-  /** what PayPal will charge, e.g. '176.47' */
-  amount: string;
-  currency: string;
-  totalInr: number;
+  /** Cashfree's checkout popup is opened with this */
+  paymentSessionId: string;
+  /** rupees, e.g. 900 */
+  amount: number;
+  currency: 'INR';
 }
 
-/** POST /api/payments/capture — the payment went through (built in step 6). */
-export interface CapturePaymentResponse {
+/** POST /api/payments/verify — the server asked Cashfree, and the order is paid. */
+export interface VerifyPaymentResponse {
   message: string;
   order: PlacedOrder;
 }

@@ -190,7 +190,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [token, authModal, handleUnauthorized]);
 
   //=======================5. Reload the cart from the server===========================//
-  // Used after a PayPal payment: the server empties the cart, and this brings the page in line.
+  // Used after an online payment: the server removes the paid items from the cart, and this brings the page in line.
   const refresh = useCallback(async () => {
     if (!token) return;
     try {

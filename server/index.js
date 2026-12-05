@@ -11,7 +11,7 @@ const servicesRoutes = require('./routes/servicesRoutes'); // public service lis
 const cartRoutes = require('./routes/cartRoutes'); // logged-in customer's cart
 const orderRoutes = require('./routes/orderRoutes'); // checkout
 const otpRoutes = require('./auth/authRoutes'); // sign-up email OTP
-const createOrder = require('./routes/createOrder')
+const paymentRoutes = require('./routes/paymentRoutes'); // online payment (Cashfree)
 
 
 const app = express();
@@ -59,7 +59,7 @@ app.use('/api/admin', adminRoutes); // admin panel API (server/admin/)
 app.use('/api/services', servicesRoutes); // public listings for the customer site
 app.use('/api/cart', cartRoutes); // per-user cart (needs customer login)
 app.use('/api/orders', orderRoutes); // place an order from the cart (needs customer login)
-app.use('/api/payments/create-order',createOrder)
+app.use('/api/payments', paymentRoutes); // create-order + verify (needs customer login)
 
 // Test Route
 app.get('/api/test', (req, res) => {

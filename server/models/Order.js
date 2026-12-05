@@ -67,17 +67,17 @@ const modelPlaceOrder = async (userId) => {
 };
 
 /**
- * PayPal checkout, step 1: make a 'pending_payment' order from the cart.
+ * Online payment (Cashfree), step 1: make a 'pending_payment' order from the cart.
  *
  * Same as modelPlaceOrder, with two differences:
  *  - status is 'pending_payment' (the customer hasn't paid yet)
- *  - the cart is NOT emptied: that only happens after PayPal confirms the payment (step 6)
+ *  - the cart is NOT emptied: that only happens after the payment gateway confirms the money arrived
  *
- * If the customer clicks Pay, closes the PayPal popup and clicks Pay again, every click
+ * If the customer clicks Pay, closes the payment popup and clicks Pay again, every click
  * makes a new order. So this user's older unpaid orders are cancelled first, leaving
  * only one pending order at a time.
  *
- * Returns the new order (with totalPaise for the currency conversion), or null if the cart was empty.
+ * Returns the new order (total in rupees, plus totalPaise), or null if the cart was empty.
  */
 const modelCreatePendingOrder = async (userId) => {
     const conn = await pool.getConnection();
@@ -144,9 +144,21 @@ const modelCreatePendingOrder = async (userId) => {
     }
 };
 
-/** Mark an order cancelled, e.g. when PayPal refuses to create the payment. */
+/** Mark an order cancelled, e.g. when the payment gateway refuses to create the payment. */
 const modelCancelOrder = async (orderId) => {
     await pool.query(`UPDATE orders SET status = 'cancelled' WHERE id = ?`, [orderId]);
 };
 
-module.exports = { modelPlaceOrder, modelCreatePendingOrder, modelCancelOrder };
+/** One order with its items, in the shape the frontend's "Payment successful" screen uses. */
+const modelGetOrder = async (orderId) => {
+    const [[order]] = await pool.query(`SELECT id, status, total FROM orders WHERE id = ?`, [orderId]);
+    if (!order) return null;
+    const [items] = await pool.query(
+        `SELECT food_id AS foodId, name, item_type AS itemType, dietary_type AS dietaryType, price, quantity
+           FROM order_items WHERE order_id = ?`,
+        [orderId]
+    );
+    return { id: order.id, status: order.status, total: Number(order.total), items };
+};
+
+module.exports = { modelPlaceOrder, modelCreatePendingOrder, modelCancelOrder, modelGetOrder };

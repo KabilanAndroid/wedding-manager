@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { CircleCheck, ImageOff, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import type { PlacedOrder } from '../api/ResponseDataType';
-import { PayPalCheckout } from '../components/cart/PayPalCheckout';
+import { CashfreeCheckout } from '../components/cart/CashfreeCheckout';
 import { Link } from '../components/common/Link';
 import { useAuth } from '../context/AuthContext';
 import { useAuthModal } from '../context/AuthModalContext';
@@ -22,7 +22,7 @@ export function CartPage() {
   const subtotal = lines.reduce((sum, l) => sum + Number(l.price) * l.quantity, 0);
   const plates = lines.reduce((sum, l) => sum + l.quantity, 0);
 
-  // PayPal payment captured by our server: show the confirmation, and reload the cart
+  // Payment confirmed by our server (it asked Cashfree): show the confirmation, and reload the cart
   // (the server emptied it after the payment went through)
   function handlePaid(order: PlacedOrder) {
     setPlacedOrder(order);
@@ -161,7 +161,7 @@ export function CartPage() {
               </div>
             </dl>
             <div className="mt-5">
-              <PayPalCheckout onPaid={handlePaid} />
+              <CashfreeCheckout total={subtotal} onPaid={handlePaid} />
             </div>
           </aside>
         </div>

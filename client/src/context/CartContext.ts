@@ -25,7 +25,7 @@ export interface CartContextValue {
   /** Turn the cart into an order. Resolves with the order, or null if it failed (error is shown). */
   checkout: () => Promise<PlacedOrder | null>;
   checkingOut: boolean;
-  /** Reload the cart from the server (e.g. after a PayPal payment emptied it). */
+  /** Reload the cart from the server (e.g. after an online payment removed the paid items). */
   refresh: () => Promise<void>;
 }
 

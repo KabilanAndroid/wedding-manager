@@ -30,6 +30,12 @@ const create = async ({ name, email, phone, password }) => {
   return { id: result.insertId, ...user };
 };
 
+// One user without the password hash (e.g. customer details for the payment gateway), or null
+const findById = async (id) => {
+  const [rows] = await pool.query('SELECT id, name, email, phone FROM users WHERE id = ?', [id]);
+  return rows[0] || null;
+};
+
 // Every user without the password hash, oldest first
 const findAll = async () => {
   const [rows] = await pool.query(
@@ -49,4 +55,4 @@ const updatePassword = async (id, password) => {
   await pool.query('UPDATE users SET password = ? WHERE id = ?', [hash, id]);
 };
 
-module.exports = { validate, findByEmail, findAll, create, updateLastLogin, comparePassword, updatePassword };
+module.exports = { validate, findByEmail, findById, findAll, create, updateLastLogin, comparePassword, updatePassword };

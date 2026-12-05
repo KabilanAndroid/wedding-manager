@@ -12,7 +12,7 @@
     "test": "jest"
   },
   "dependencies": {
-    "@paypal/react-paypal-js": "^10.6.1",
+    "@cashfreepayments/cashfree-js": "^1.0.7",
     "@reduxjs/toolkit": "^2.13.0",
     "axios": "^1.21.1",
     "firebase": "^13.4.0",

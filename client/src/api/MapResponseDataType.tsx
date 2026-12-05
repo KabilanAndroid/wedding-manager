@@ -12,7 +12,6 @@ import type {
 import type {
   AdminLoginResponse,
   AuthResponse,
-  CapturePaymentResponse,
   CartResponse,
   CreatePaymentOrderResponse,
   GetAdminFoodsResponse,
@@ -21,6 +20,7 @@ import type {
   PlaceOrderResponse,
   TestResponse,
   UserListItem,
+  VerifyPaymentResponse,
 } from './ResponseDataType';
 
 /** GET endpoints: query params + response. */
@@ -42,7 +42,7 @@ export interface PostApiMap {
   addToCart: { request: { foodId: number }; response: CartResponse };
   placeOrder: { request: void; response: PlaceOrderResponse };
   createPaymentOrder: { request: void; response: CreatePaymentOrderResponse };
-  capturePayment: { request: { paypalOrderId: string }; response: CapturePaymentResponse };
+  verifyPayment: { request: { orderId: number }; response: VerifyPaymentResponse };
 }
 
 export type GetApiKey = keyof GetApiMap;

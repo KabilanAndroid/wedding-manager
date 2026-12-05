@@ -172,7 +172,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCheckingOut(true);
     try {
       // no body: the server builds the order from the saved cart, so prices can't be faked
-      const res = await api.post<PlaceOrderResponse>(ApiEndpoints.placeOrder, null, {
+      // body {} not null: express.json() only accepts objects/arrays and rejects a bare `null`
+      const res = await api.post<PlaceOrderResponse>(ApiEndpoints.placeOrder, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setCart({ token, lines: [] }); // the server emptied the cart
@@ -187,6 +188,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setCheckingOut(false);
     }
   }, [token, authModal, handleUnauthorized]);
+
+  //=======================5. Reload the cart from the server===========================//
+  // Used after a PayPal payment: the server empties the cart, and this brings the page in line.
+  const refresh = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await api.get<CartResponse>(ApiEndpoints.getCart, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setCart({ token, lines: res.data.items });
+      setQtyOverride(new Map());
+    } catch (err) {
+      const apiError = toApiError(err);
+      if (apiError.status === 401) handleUnauthorized();
+      else setError(`Could not reload your cart. ${apiError.message}`);
+    }
+  }, [token, handleUnauthorized]);
 
   // cart lines with any not-yet-saved quantity applied
   const shownLines = useMemo(
@@ -210,8 +228,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setQuantity: (id: string, quantity: number) => void setQuantity(id, quantity),
       checkout,
       checkingOut,
+      refresh,
     };
-  }, [serverIds, has, pending, shownLines, loading, toggle, remove, setQuantity, checkout, checkingOut]);
+  }, [serverIds, has, pending, shownLines, loading, toggle, remove, setQuantity, checkout, checkingOut, refresh]);
 
   return (
     <CartContext.Provider value={value}>

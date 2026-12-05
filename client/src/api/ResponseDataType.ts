@@ -105,6 +105,27 @@ export interface PlaceOrderResponse {
   order: PlacedOrder;
 }
 
+/* -------------------------------- Payments ------------------------------- */
+
+/** POST /api/payments/create-order — a PayPal payment was started for the cart. */
+export interface CreatePaymentOrderResponse {
+  message: string;
+  /** our order id (status 'pending_payment') */
+  orderId: number;
+  /** PayPal's order id: the PayPal popup is opened with this */
+  paypalOrderId: string;
+  /** what PayPal will charge, e.g. '176.47' */
+  amount: string;
+  currency: string;
+  totalInr: number;
+}
+
+/** POST /api/payments/capture — the payment went through (built in step 6). */
+export interface CapturePaymentResponse {
+  message: string;
+  order: PlacedOrder;
+}
+
 /* --------------------------------- Guests -------------------------------- */
 
 export interface Guest {

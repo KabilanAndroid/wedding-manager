@@ -12,7 +12,9 @@ import type {
 import type {
   AdminLoginResponse,
   AuthResponse,
+  CapturePaymentResponse,
   CartResponse,
+  CreatePaymentOrderResponse,
   GetAdminFoodsResponse,
   GetGuestsResponse,
   Guest,
@@ -39,6 +41,8 @@ export interface PostApiMap {
   adminLogin: { request: AdminLoginRequest; response: AdminLoginResponse };
   addToCart: { request: { foodId: number }; response: CartResponse };
   placeOrder: { request: void; response: PlaceOrderResponse };
+  createPaymentOrder: { request: void; response: CreatePaymentOrderResponse };
+  capturePayment: { request: { paypalOrderId: string }; response: CapturePaymentResponse };
 }
 
 export type GetApiKey = keyof GetApiMap;

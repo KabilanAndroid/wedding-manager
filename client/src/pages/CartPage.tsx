@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { CircleCheck, ImageOff, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import type { PlacedOrder } from '../api/ResponseDataType';
+import { PayPalCheckout } from '../components/cart/PayPalCheckout';
 import { Link } from '../components/common/Link';
 import { useAuth } from '../context/AuthContext';
 import { useAuthModal } from '../context/AuthModalContext';
@@ -21,9 +22,11 @@ export function CartPage() {
   const subtotal = lines.reduce((sum, l) => sum + Number(l.price) * l.quantity, 0);
   const plates = lines.reduce((sum, l) => sum + l.quantity, 0);
 
-  async function handleCheckout() {
-    const order = await cart.checkout();
-    if (order) setPlacedOrder(order);
+  // PayPal payment captured by our server: show the confirmation, and reload the cart
+  // (the server emptied it after the payment went through)
+  function handlePaid(order: PlacedOrder) {
+    setPlacedOrder(order);
+    void cart.refresh();
   }
 
   //=======================Order placed===========================//
@@ -32,7 +35,7 @@ export function CartPage() {
       <main className="container-page py-10">
         <div className="mx-auto max-w-lg rounded-2xl border border-line bg-white p-8 text-center">
           <CircleCheck size={44} className="mx-auto mb-3 text-green-700" aria-hidden="true" />
-          <h1 className="mb-1 text-2xl font-medium text-maroon-900">Order placed</h1>
+          <h1 className="mb-1 text-2xl font-medium text-maroon-900">Payment successful</h1>
           <p className="mb-5 text-sm text-muted">
             Order #{placedOrder.id} · {placedOrder.items.length} {placedOrder.items.length === 1 ? 'item' : 'items'} ·{' '}
             <strong className="text-ink">{formatRupees(placedOrder.total)}</strong>
@@ -157,15 +160,9 @@ export function CartPage() {
                 <dd className="font-bold text-ink tabular-nums">{formatRupees(subtotal)}</dd>
               </div>
             </dl>
-            <button
-              type="button"
-              onClick={handleCheckout}
-              disabled={cart.checkingOut}
-              className="mt-5 w-full cursor-pointer rounded-lg bg-maroon-900 px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
-            >
-              {cart.checkingOut ? 'Placing order…' : 'Checkout'}
-            </button>
-            <p className="mt-2 text-center text-[11px] text-muted">No payment now. We'll confirm your order.</p>
+            <div className="mt-5">
+              <PayPalCheckout onPaid={handlePaid} />
+            </div>
           </aside>
         </div>
       )}

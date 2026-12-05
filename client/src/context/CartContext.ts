@@ -25,6 +25,8 @@ export interface CartContextValue {
   /** Turn the cart into an order. Resolves with the order, or null if it failed (error is shown). */
   checkout: () => Promise<PlacedOrder | null>;
   checkingOut: boolean;
+  /** Reload the cart from the server (e.g. after a PayPal payment emptied it). */
+  refresh: () => Promise<void>;
 }
 
 export const CartContext = createContext<CartContextValue | null>(null);

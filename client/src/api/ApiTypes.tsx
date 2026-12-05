@@ -18,6 +18,8 @@ export const ApiEndpoints: Record<GetApiKey | PostApiKey, string> = {
   getCart: '/cart',
   addToCart: '/cart/items',
   placeOrder: '/orders',
+  createPaymentOrder: '/payments/create-order',
+  capturePayment: '/payments/capture',
 };
 
 export type PathParams = Record<string, string | number>;

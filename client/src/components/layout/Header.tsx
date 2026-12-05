@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ChevronDown, Menu, Search } from 'lucide-react';
-import { ServiceCategories } from '../../constants/services';
 import { useAuth } from '../../context/AuthContext';
 import { useAuthModal } from '../../context/AuthModalContext';
 import { useCart } from '../../context/CartContext';
-import type { ServiceCategoryKey } from '../../constants/services';
 import { useNavigation } from '../../hooks/useNavigation';
+import { useNavCategories } from '../../hooks/useServiceCategories';
 import { matchPath } from '../../utils/routing';
 import { Link } from '../common/Link';
 import { AllMenu } from './AllMenu';
@@ -21,9 +20,10 @@ export function Header() {
   const authModal = useAuthModal();
   const { user, signOut } = useAuth();
   const activeCategory = matchPath('serviceCategory', pathname)?.category;
-  const [category, setCategory] = useState<ServiceCategoryKey | 'all'>('all');
+  const [category, setCategory] = useState<string>('all'); // 'all' or a category slug
   const [search, setSearch] = useState(query.get('q') ?? '');
   const [menuOpen, setMenuOpen] = useState(false);
+  const navCategories = useNavCategories();
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -56,12 +56,12 @@ export function Header() {
               <select
                 className="h-full cursor-pointer appearance-none bg-transparent pr-8 pl-4 text-xs"
                 value={category}
-                onChange={(e) => setCategory(e.target.value as ServiceCategoryKey | 'all')}
+                onChange={(e) => setCategory(e.target.value)}
               >
                 <option value="all">All</option>
-                {ServiceCategories.map((c) => (
+                {navCategories.map((c) => (
                   <option key={c.key} value={c.key}>
-                    {c.title}
+                    {c.label}
                   </option>
                 ))}
               </select>
@@ -153,7 +153,8 @@ export function Header() {
                 All
               </button>
             </li>
-            {ServiceCategories.filter((c) => c.inNav).map((c) => (
+            {/* Food + categories from the database + Reviews */}
+            {navCategories.map((c) => (
               <li key={c.key}>
                 <Link
                   to="serviceCategory"
@@ -161,7 +162,7 @@ export function Header() {
                   className={navLink}
                   aria-current={activeCategory === c.key ? 'page' : undefined}
                 >
-                  {c.navLabel}
+                  {c.label}
                 </Link>
               </li>
             ))}

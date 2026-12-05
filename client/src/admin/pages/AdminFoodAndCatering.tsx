@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ImageOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageOff, Loader2 } from "lucide-react";
 import AddHeadercomponent from "../components/AddHeadercomponent";
 import AddFieldcomponent from "../components/AddFieldcomponent";
 import { api, toApiError, useGet } from "../../api/API";
@@ -14,6 +14,7 @@ const ItemTypeChoices = [
   { value: 'combo', label: 'Combo', hint: 'A meal / package of several dishes' },
 ];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB, same limit as the server
+const PageSize = 5; // food items per page in the table
 
 export function AdminFoodAndCatering() {
   const [form, setForm] = useState(emptyForm);
@@ -28,11 +29,20 @@ export function AdminFoodAndCatering() {
   // GET /api/admin/foods needs the admin token in the Authorization header
   const { token, signOut } = useAdminAuth();
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1); // page being shown (5 items per page)
+  // useGet loads again by itself whenever `page` changes
   const { data, error: listError, loading, refetch } = useGet('getAdminFoods', {
-    params: { limit: 50 },
+    params: { page, limit: PageSize },
     config: { headers: { Authorization: `Bearer ${token}` } },
   });
   const foods = data?.foods;
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(Math.ceil(total / PageSize), 1);
+
+  // page went past the end (e.g. items removed) → go back to the last page
+  useEffect(() => {
+    if (data && data.foods.length === 0 && page > 1) setPage(Math.max(Math.ceil(data.total / PageSize), 1));
+  }, [data, page]);
 
   // expired or invalid admin token -> back to the login page
   useEffect(() => {
@@ -100,7 +110,9 @@ export function AdminFoodAndCatering() {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' },
       });
       closeForm();
-      refetch(); // reload the list so the new item shows up
+      // newest items are shown first → go to page 1 (or reload it if already there)
+      if (page === 1) refetch();
+      else setPage(1);
     } catch (err) {
       const apiError = toApiError(err);
       if (apiError.status === 401) return signOut();
@@ -111,7 +123,7 @@ export function AdminFoodAndCatering() {
   }
 
   return (
-    <main className="container-page py-10">
+    <main className="container-page pt-4 pb-10">
       <AddHeadercomponent title="Food & Catering" buttonText="Add Food & Catering" onButtonClick={openForm} />
       {formOpen && (
       <form onSubmit={handleSubmit} className="w-full max-w-xl rounded-xl border border-line bg-white p-6 shadow-sm">
@@ -207,7 +219,7 @@ export function AdminFoodAndCatering() {
       )}
 
       {/*=======================Food list===========================*/}
-      <section className="mt-8">
+      <section>
         {listError && listError.status !== 401 && (
           <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
             {listError.message}
@@ -265,6 +277,49 @@ export function AdminFoodAndCatering() {
                 ))}
               </tbody>
             </table>
+
+            {/* Pagination: "Showing 1–5 of 8"  ‹ Prev  1 2  Next › */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs text-muted">
+              <span className="flex items-center gap-2">
+                {loading && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
+                Showing {(page - 1) * PageSize + 1}–{Math.min(page * PageSize, total)} of {total}
+              </span>
+
+              <nav className="flex items-center gap-1" aria-label="Food pages">
+                <button
+                  type="button"
+                  onClick={() => setPage(page - 1)}
+                  disabled={page === 1 || loading}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 font-semibold text-maroon-900 hover:bg-gold-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft size={14} aria-hidden="true" /> Prev
+                </button>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setPage(n)}
+                    disabled={loading}
+                    aria-current={n === page ? 'page' : undefined}
+                    className={`min-w-8 cursor-pointer rounded-lg px-2.5 py-1.5 font-semibold ${
+                      n === page ? 'bg-maroon-900 text-white' : 'border border-line text-maroon-900 hover:bg-gold-50'
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => setPage(page + 1)}
+                  disabled={page >= totalPages || loading}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 font-semibold text-maroon-900 hover:bg-gold-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next <ChevronRight size={14} aria-hidden="true" />
+                </button>
+              </nav>
+            </div>
           </div>
         )}
       </section>

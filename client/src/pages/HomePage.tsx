@@ -4,7 +4,7 @@ import { Link } from '../components/common/Link';
 import { SectionHeader } from '../components/common/SectionHeader';
 import { ServiceCard } from '../components/services/ServiceCard';
 import { PopularServices } from '../constants/popularServices';
-import { ServiceCategories } from '../constants/services';
+import { CategoryTiles } from '../components/services/CategoryTiles';
 
 interface TrustPoint {
   icon: LucideIcon;
@@ -18,8 +18,6 @@ const TrustPoints: readonly TrustPoint[] = [
 ];
 
 export function HomePage() {
-  const featured = ServiceCategories.filter((c) => c.featured);
-
   return (
     <main>
       {/* Swap in a real photo: replace bg-hero with bg-[url('./assets/hero.jpg')] bg-cover and keep the shade. */}
@@ -67,26 +65,8 @@ export function HomePage() {
             linkLabel="View all categories"
           />
 
-          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-            {featured.map((c) => (
-              <li key={c.key}>
-                <Link
-                  to="serviceCategory"
-                  params={{ category: c.key }}
-                  className="flex h-full flex-col items-center gap-1.5 rounded-2xl border border-line bg-white px-3 pt-5 pb-4.5 text-center transition hover:-translate-y-0.5 hover:border-gold-300 hover:shadow-card"
-                >
-                  <span
-                    className="mb-3 grid size-10.5 place-items-center rounded-[10px] bg-gold-50 text-[10px] font-bold tracking-wider text-saffron"
-                    aria-hidden="true"
-                  >
-                    {c.badge}
-                  </span>
-                  <span className="text-xs font-bold text-maroon-900">{c.title}</span>
-                  <span className="text-[9px] text-muted">{c.count}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {/* Food + the first categories from the database; "View all categories" shows the rest */}
+          <CategoryTiles max={6} gridClass="grid-cols-2 md:grid-cols-3 lg:grid-cols-6" />
         </div>
       </section>
 

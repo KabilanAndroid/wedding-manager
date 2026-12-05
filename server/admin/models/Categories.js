@@ -51,6 +51,12 @@ const modelDeleteCategory = async (id) => {
 }
 
 
-module.exports = { modelNameValidation, modelAddCategories, modelGetCategories, modelUpdateCategory, modelDeleteCategory };
+// Saved image URL of one category; undefined when the id does not exist
+const modelGetCategoryImage = async (id) => {
+    const [rows] = await pool.query("SELECT image_url FROM categories WHERE id = ?", [id]);
+    return rows[0] ? rows[0].image_url : undefined;
+}
+
+module.exports = { modelNameValidation, modelAddCategories, modelGetCategories, modelUpdateCategory, modelDeleteCategory, modelGetCategoryImage };
 
 

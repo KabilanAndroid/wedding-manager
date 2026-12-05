@@ -1,10 +1,9 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from '../../components/common/Link';
 import { SectionHeader } from '../../components/common/SectionHeader';
-import { CategoryIcons } from '../../components/services/categoryIcons';
+import { CategoryTiles } from '../../components/services/CategoryTiles';
 import { ServiceCard } from '../../components/services/ServiceCard';
 import { ServiceListings } from '../../constants/serviceListings';
-import { ServiceCategories } from '../../constants/services';
 
 /** /services: every category, then every service. */
 export function AllServicesPage() {
@@ -36,29 +35,8 @@ export function AllServicesPage() {
 
       <section className="container-page pt-10" aria-labelledby="all-categories-title">
         <SectionHeader id="all-categories-title" eyebrow="Browse by category" title="Categories" />
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
-          {ServiceCategories.map((c) => {
-            const Icon = CategoryIcons[c.key];
-            return (
-              <li key={c.key}>
-                <Link
-                  to="serviceCategory"
-                  params={{ category: c.key }}
-                  className="flex h-full flex-col items-center gap-1.5 rounded-2xl border border-line bg-white px-3 pt-5 pb-4.5 text-center transition hover:-translate-y-0.5 hover:border-gold-300 hover:shadow-card"
-                >
-                  <span
-                    className="mb-3 grid size-10.5 place-items-center rounded-[10px] bg-gold-50 text-saffron"
-                    aria-hidden="true"
-                  >
-                    <Icon size={20} strokeWidth={1.75} />
-                  </span>
-                  <span className="text-xs font-bold text-maroon-900">{c.navLabel}</span>
-                  <span className="text-[9px] text-muted">{c.count}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        {/* Food + every category from the database */}
+        <CategoryTiles gridClass="grid-cols-2 md:grid-cols-4 lg:grid-cols-8" />
       </section>
 
       <section className="container-page pt-12 pb-16" aria-labelledby="all-services-title">

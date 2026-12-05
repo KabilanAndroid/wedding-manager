@@ -5,7 +5,10 @@ const {
     modelGetCategories,
     modelUpdateCategory,
     modelDeleteCategory,
+    modelGetCategoryImage,
 } = require("../models/Categories");
+const { modelGetSubCategoryImagesByCategory } = require("../models/subCategories");
+const { deleteImageByUrl } = require("../../config/cloudinary");
 
 const addCategories = async (req, res) => {
 
@@ -72,10 +75,17 @@ const updateCategory = async (req, res) => {
         return res.status(400).json({ message: 'Status must be active or inactive' });
     }
     try {
+        const oldImage = await modelGetCategoryImage(id);
+        if (oldImage === undefined) {
+            return res.status(404).json({ message: 'Category not found' });
+        }
         const updated = await modelUpdateCategory(id, { name, description, status, image });
         if (!updated) {
             return res.status(404).json({ message: 'Category not found' });
         }
+        // image replaced or removed → delete the old file from Cloudinary (after the DB save)
+        if (oldImage && oldImage !== (image || null)) await deleteImageByUrl(oldImage);
+
         return res.status(200).json({ message: 'Category updated successfully' });
     }
     catch (error) {
@@ -94,10 +104,17 @@ const deleteCategory = async (req, res) => {
         return res.status(400).json({ message: 'Invalid category id' });
     }
     try {
+        // collect the images first: the category's own + its sub-categories' (deleted with it by CASCADE)
+        const oldImage = await modelGetCategoryImage(id);
+        const subImages = await modelGetSubCategoryImagesByCategory(id);
+
         const deleted = await modelDeleteCategory(id);
         if (!deleted) {
             return res.status(404).json({ message: 'Category not found' });
         }
+        // rows are gone → now delete their images from Cloudinary
+        await Promise.all([oldImage, ...subImages].map(deleteImageByUrl));
+
         return res.status(200).json({ message: 'Category deleted successfully' });
     }
     catch (error) {

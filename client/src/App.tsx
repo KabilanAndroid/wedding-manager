@@ -9,8 +9,7 @@ import type { RouteKey } from './constants/routes';
 import { CartPage } from './pages/CartPage';
 import { HomePage } from './pages/HomePage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
-import { AllServicesPage, CategoryPages } from './pages/services';
-import type { ServiceCategoryKey } from './constants/services';
+import { AllServicesPage, DbCategoryPage, FixedCategoryPages } from './pages/services';
 
 // Customer routes without a real page yet. Every admin* route belongs to AdminApp, so new admin
 // pages never need to be listed here.
@@ -38,7 +37,8 @@ function App() {
 
   const pageTitle = route && route in PageTitles ? PageTitles[route as PlaceholderRoute] : 'Page not found';
   const category = categoryParams?.category;
-  const CategoryPage = category && category in CategoryPages ? CategoryPages[category as ServiceCategoryKey] : null;
+  // /services/food and /services/reviews are fixed pages; any other /services/<slug> is a DB category
+  const FixedPage = category && category in FixedCategoryPages ? FixedCategoryPages[category] : null;
 
   return (
     <AuthProvider>
@@ -52,8 +52,10 @@ function App() {
             <AllServicesPage />
           ) : route === 'cart' ? (
             <CartPage />
-          ) : CategoryPage ? (
-            <CategoryPage />
+          ) : FixedPage ? (
+            <FixedPage />
+          ) : category ? (
+            <DbCategoryPage key={category} slug={category} />
           ) : (
             <PlaceholderPage title={pageTitle} />
           )}

@@ -20,18 +20,26 @@ const modelAddSubCategories = async ({ name, categoryId, description, price, ima
     return result.insertId;
 };
 
-// One page of sub-categories (with the parent category's name) + total count
-const modelGetSubCategories = async ({ limit = 5, offset = 0 } = {}) => {
+// One page of sub-categories (with the parent category's name) + total count.
+// categoryId given → only that category's items. Cheapest first.
+const modelGetSubCategories = async ({ limit = 5, offset = 0, categoryId = null } = {}) => {
+    const where = categoryId ? 'WHERE s.category_id = ?' : '';
+    const filter = categoryId ? [categoryId] : [];
+
     const [rows] = await pool.query(
         `SELECT s.id, s.name, s.category_id AS categoryId, c.name AS categoryName,
                 s.description, s.price, s.image_url AS image, s.status
            FROM sub_categories s
            JOIN categories c ON c.id = s.category_id
-          ORDER BY s.id DESC
+          ${where}
+          ORDER BY s.price ASC, s.id ASC
           LIMIT ? OFFSET ?`,
-        [limit, offset]
+        [...filter, limit, offset]
     );
-    const [[{ total }]] = await pool.query('SELECT COUNT(*) AS total FROM sub_categories');
+    const [[{ total }]] = await pool.query(
+        `SELECT COUNT(*) AS total FROM sub_categories s ${where}`,
+        filter
+    );
     return { rows, total };
 };
 

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { ChevronDown, ChevronRight, CircleUserRound, X } from 'lucide-react';
 import type { RouteKey } from '../../constants/routes';
-import { ServiceCategories } from '../../constants/services';
+import { useNavCategories } from '../../hooks/useServiceCategories';
 import { useAuth } from '../../context/AuthContext';
 import { useAuthModal } from '../../context/AuthModalContext';
 import { Link } from '../common/Link';
@@ -61,7 +61,9 @@ export function AllMenu({ onClose }: AllMenuProps) {
     authModal.open('login');
   };
 
-  const categories = showAllCategories ? ServiceCategories : ServiceCategories.slice(0, VISIBLE_CATEGORIES);
+  // Food + categories from the database + Reviews
+  const navCategories = useNavCategories();
+  const categories = showAllCategories ? navCategories : navCategories.slice(0, VISIBLE_CATEGORIES);
 
   return (
     <dialog
@@ -95,12 +97,12 @@ export function AllMenu({ onClose }: AllMenuProps) {
             {categories.map((c) => (
               <li key={c.key}>
                 <Link to="serviceCategory" params={{ category: c.key }} onClick={onClose} className={itemClass}>
-                  {c.title}
+                  {c.label}
                   <ChevronRight size={18} className="text-muted" aria-hidden="true" />
                 </Link>
               </li>
             ))}
-            {ServiceCategories.length > VISIBLE_CATEGORIES && (
+            {navCategories.length > VISIBLE_CATEGORIES && (
               <li>
                 <button
                   type="button"

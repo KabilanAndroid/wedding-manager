@@ -56,14 +56,15 @@ const addSubcategory = async (req, res) => {
     }
 };
 
-// GET /api/admin/getsubcategories?page=1&limit=5
+// GET /api/admin/getsubcategories?page=1&limit=5&categoryId=4   (categoryId optional → all)
 const getSubcategories = async (req, res) => {
     // page starts at 1; limit is capped at 50
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 5, 1), 50);
     const offset = (page - 1) * limit;
+    const categoryId = validId(req.query.categoryId); // null = every category
     try {
-        const { rows, total } = await modelGetSubCategories({ limit, offset });
+        const { rows, total } = await modelGetSubCategories({ limit, offset, categoryId });
         return res.status(200).json({
             message: 'Sub-categories',
             subCategories: rows,

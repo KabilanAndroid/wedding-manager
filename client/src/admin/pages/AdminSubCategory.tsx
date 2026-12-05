@@ -64,15 +64,16 @@ function AdminSubCategoryPage() {
   const [page, setPage] = useState(1);     // page being shown
   const [total, setTotal] = useState(0);   // all sub-categories on the server
   const [loadingList, setLoadingList] = useState(false);
+  const [activeCategory, setActiveCategory] = useState(0); // category tab; 0 = All
   const totalPages = Math.max(Math.ceil(total / PageSize), 1);
 
-  // Load one page and replace the rows in the table
+  // Load one page (of the selected category, cheapest first) and replace the rows in the table
   const loadSubCategories = useCallback(
     async (pageToLoad: number) => {
       setLoadingList(true);
       try {
         const { data } = await api.get('/admin/getsubcategories', {
-          params: { page: pageToLoad, limit: PageSize },
+          params: { page: pageToLoad, limit: PageSize, ...(activeCategory ? { categoryId: activeCategory } : {}) },
           headers: { Authorization: `Bearer ${token}` },
         });
         const rows: SubCategory[] = data.subCategories ?? [];
@@ -89,13 +90,23 @@ function AdminSubCategoryPage() {
         setLoadingList(false);
       }
     },
-    [token]
+    [token, activeCategory]
   );
 
-  // load again whenever the page number changes (and once on open)
+  // load again whenever the page or the category tab changes (and once on open)
   useEffect(() => {
     loadSubCategories(page);
   }, [page, loadSubCategories]);
+
+  // Switch tab → start again from page 1 of that category
+  function showCategory(categoryId: number) {
+    if (categoryId === activeCategory && page === 1) {
+      loadSubCategories(1); // already there → just refresh
+      return;
+    }
+    setActiveCategory(categoryId);
+    setPage(1);
+  }
 
   //======================== Open / close the form ===========================//
   function openAdd() {
@@ -161,9 +172,8 @@ function AdminSubCategoryPage() {
       if (editId === null) {
         await api.post('/admin/addsubcategory', body, authHeader);
         setToast({ type: 'success', text: 'Sub-category added successfully.' });
-        // new rows are shown first → jump to page 1 (or reload it if already there)
-        if (page === 1) loadSubCategories(1);
-        else setPage(1);
+        // show the tab of the category it was added to (stay on "All" if that is open)
+        showCategory(activeCategory === 0 ? 0 : body.categoryId);
       } else {
         await api.post(`/admin/updatesubcategory/${editId}`, body, authHeader);
         setToast({ type: 'success', text: 'Sub-category updated successfully.' });
@@ -210,17 +220,17 @@ function AdminSubCategoryPage() {
       {openpopUp && (
         <>
           <button
-            className="mb-6 flex cursor-pointer items-center gap-2 text-sm font-medium text-ink underline"
+            className="mb-3 flex cursor-pointer items-center gap-2 text-xs font-medium text-ink underline"
             type="button"
             onClick={closeForm}
           >
             <ArrowLeft size={14} /> Back to sub-categories
           </button>
-          <h1 className="mb-1 text-2xl font-semibold text-maroon-900">
+          <h1 className="mb-3 text-xl font-semibold text-maroon-900">
             {editId === null ? 'Add Sub-Category' : 'Edit Sub-Category'}
           </h1>
 
-          <form onSubmit={handleSubmit} className="w-full max-w-xl rounded-xl border border-line bg-white p-6 shadow-sm">
+          <form onSubmit={handleSubmit} className="w-full max-w-lg rounded-xl border border-line bg-white p-5 shadow-sm">
             {error && (
               <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
                 {error}
@@ -236,53 +246,64 @@ function AdminSubCategoryPage() {
               placeholder="e.g. DJ"
             />
 
-            {/* category (stores the parent category id) */}
-            <label className="mb-4 block">
-              <span className="mb-1 block text-xs font-semibold text-ink">Category</span>
-              <select
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: Number(e.target.value) })}
-                className="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-maroon-900"
-              >
-                <option value={0} disabled>Select category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
-            </label>
+            {/* category + price side by side (stacked on phones) */}
+            <div className="grid gap-x-3 sm:grid-cols-2">
+              {/* category (stores the parent category id) */}
+              <label className="mb-4 block">
+                <span className="mb-1 block text-xs font-semibold text-ink">Category</span>
+                <select
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-maroon-900"
+                >
+                  <option value={0} disabled>Select category</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </label>
+
+              {/* price */}
+              <AddFieldcomponent
+                label="Price (₹)"
+                type="number"
+                value={String(form.price)}
+                onChange={(price) => setForm({ ...form, price: Number(price) || 0 })}
+                placeholder="e.g. 15000"
+              />
+            </div>
 
             {/* description */}
             <AddFieldcomponent
               label="Description"
-              rows={4}
+              rows={2}
               value={form.description}
               onChange={(description) => setForm({ ...form, description })}
               placeholder="Short description shown to customers"
             />
 
-            {/* price */}
-            <AddFieldcomponent
-              label="Price (₹)"
-              type="number"
-              value={String(form.price)}
-              onChange={(price) => setForm({ ...form, price: Number(price) || 0 })}
-              placeholder="e.g. 15000"
-            />
-
-            {/* image */}
-            <AddFieldcomponent
-              label="Image"
-              type="file"
-              accept="image/*"
-              hint={editId === null ? 'Maximum file size: 10 MB.' : 'Choose a file only to replace the current image.'}
-              onFileChange={(file) => file && handleImageUpload(file)}
-            />
-            {form.image && (
-              <img src={form.image} alt="Sub-category preview" className="mb-4 h-20 w-20 rounded-lg object-cover" />
-            )}
+            {/* image + small preview on the same row */}
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <AddFieldcomponent
+                  label="Image"
+                  type="file"
+                  accept="image/*"
+                  hint={editId === null ? 'Max 10 MB.' : 'Pick a file only to replace the image.'}
+                  onFileChange={(file) => file && handleImageUpload(file)}
+                />
+              </div>
+              {form.image && (
+                <img
+                  src={form.image}
+                  alt="Sub-category preview"
+                  className="mt-5 h-11 w-11 shrink-0 rounded-lg object-cover"
+                />
+              )}
+            </div>
 
             {/* active */}
-            <label className="mb-6 flex items-center gap-2 text-sm text-ink">
+            <label className="mb-4 flex items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"
                 checked={form.active}
@@ -318,6 +339,28 @@ function AdminSubCategoryPage() {
       )}
 
       {/* ============================ TABLE + PAGINATION ============================ */}
+      {/* Category tabs: All | Snacks | DJ And Events | ... */}
+      {!openpopUp && (
+        <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter by category">
+          {[{ id: 0, name: 'All' }, ...categories].map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === c.id}
+              onClick={() => showCategory(c.id)}
+              className={`shrink-0 cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
+                activeCategory === c.id
+                  ? 'bg-maroon-900 text-white shadow-sm'
+                  : 'border border-line bg-white text-maroon-900 hover:bg-gold-50'
+              }`}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       {!openpopUp && (
         <div className="overflow-x-auto rounded-xl border border-line bg-white shadow-sm">
           <table className="w-full text-left text-sm">
@@ -384,7 +427,9 @@ function AdminSubCategoryPage() {
               {subCategories.length === 0 && !loadingList && (
                 <tr>
                   <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted">
-                    No sub-categories yet. Click "Add sub-category" to create one.
+                    {activeCategory
+                      ? 'No sub-categories in this category yet.'
+                      : 'No sub-categories yet. Click "Add sub-category" to create one.'}
                   </td>
                 </tr>
               )}

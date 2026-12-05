@@ -1,20 +1,15 @@
 import type { ComponentType } from 'react';
-import type { ServiceCategoryKey } from '../../constants/services';
-import { DecorationPage } from './DecorationPage';
 import { FoodPage } from './FoodPage';
-import { MakeupMehendiPage } from './MakeupMehendiPage';
-import { PhotographyVideographyPage } from './PhotographyVideographyPage';
 import { ReviewsPage } from './ReviewsPage';
-import { SnacksPage } from './SnacksPage';
 
 export { AllServicesPage } from './AllServicesPage';
+export { DbCategoryPage } from './DbCategoryPage';
 
-/** The page shown at /services/:category, one per category. */
-export const CategoryPages: Record<ServiceCategoryKey, ComponentType> = {
-  food: FoodPage,
-  decoration: DecorationPage,
-  'photography-videography': PhotographyVideographyPage,
-  'makeup-mehendi': MakeupMehendiPage,
-  snacks: SnacksPage,
+/**
+ * Fixed pages that are NOT rows in the categories table.
+ * Every other /services/<slug> is a category from the database → DbCategoryPage.
+ */
+export const FixedCategoryPages: Record<string, ComponentType> = {
+  food: FoodPage, // has its own food_items table
   reviews: ReviewsPage,
 };

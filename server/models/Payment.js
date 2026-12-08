@@ -1,9 +1,9 @@
 // server/models/Payment.js
-// All SQL for the orders_payment table (migrations 012 + 014): one row per payment ATTEMPT
+// All SQL for the orders_payment table (migrations 012 + 014 + 015): one row per payment ATTEMPT
 const { pool } = require('../db');
 
 // Save a new attempt as 'pending' (gateway order created, customer hasn't paid yet)
-const modelCreatePayment = async ({ orderId, gatewayOrderId, amount, currency, provider = 'cashfree' }) => {
+const modelCreatePayment = async ({ orderId, gatewayOrderId, amount, currency, provider = 'razorpay' }) => {
     const [result] = await pool.query(
         `INSERT INTO orders_payment (order_id, provider, gateway_order_id, amount, currency) VALUES (?, ?, ?, ?, ?)`,
         [orderId, provider, gatewayOrderId, amount, currency]
@@ -11,7 +11,7 @@ const modelCreatePayment = async ({ orderId, gatewayOrderId, amount, currency, p
     return result.insertId;
 };
 
-// The latest Cashfree attempt for one of THIS user's orders (joining orders stops a user
+// The latest Razorpay attempt for one of THIS user's orders (joining orders stops a user
 // from verifying someone else's order by guessing its id). null if there is none.
 const modelFindPaymentForOrder = async (orderId, userId) => {
     const [[row]] = await pool.query(
@@ -19,7 +19,7 @@ const modelFindPaymentForOrder = async (orderId, userId) => {
                 p.payment_status AS paymentStatus, p.amount, o.status AS orderStatus
            FROM orders_payment p
            JOIN orders o ON o.id = p.order_id
-          WHERE p.order_id = ? AND o.user_id = ? AND p.provider = 'cashfree'
+          WHERE p.order_id = ? AND o.user_id = ? AND p.provider = 'razorpay'
           ORDER BY p.id DESC
           LIMIT 1`,
         [orderId, userId]

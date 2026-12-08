@@ -107,19 +107,31 @@ export interface PlaceOrderResponse {
 
 /* -------------------------------- Payments ------------------------------- */
 
-/** POST /api/payments/create-order — a Cashfree payment was started for the cart. */
+/** POST /api/payments/create-order — a Razorpay payment was started for the cart. */
 export interface CreatePaymentOrderResponse {
   message: string;
   /** our order id (status 'pending_payment'); sent back to /verify afterwards */
   orderId: number;
-  /** Cashfree's checkout popup is opened with this */
-  paymentSessionId: string;
-  /** rupees, e.g. 900 */
+  /** Razorpay's id for the same order, e.g. 'order_N8x...'; the checkout popup is opened with it */
+  razorpayOrderId: string;
+  /** in PAISE, e.g. 90000 = ₹900 */
   amount: number;
   currency: 'INR';
+  /** public Razorpay key id (rzp_test_...); the secret stays on the server */
+  keyId: string;
+  /** fills the checkout form in advance */
+  prefill: { name: string; email: string; contact: string };
 }
 
-/** POST /api/payments/verify — the server asked Cashfree, and the order is paid. */
+/** POST /api/payments/verify — what Razorpay's checkout gave us, plus our order id. */
+export interface VerifyPaymentRequest {
+  orderId: number;
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+/** POST /api/payments/verify — the server checked Razorpay's signature, and the order is paid. */
 export interface VerifyPaymentResponse {
   message: string;
   order: PlacedOrder;

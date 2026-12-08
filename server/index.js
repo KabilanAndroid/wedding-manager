@@ -11,7 +11,7 @@ const servicesRoutes = require('./routes/servicesRoutes'); // public service lis
 const cartRoutes = require('./routes/cartRoutes'); // logged-in customer's cart
 const orderRoutes = require('./routes/orderRoutes'); // checkout
 const otpRoutes = require('./auth/authRoutes'); // sign-up email OTP
-const paymentRoutes = require('./routes/paymentRoutes'); // online payment (Cashfree)
+const paymentRoutes = require('./routes/paymentRoutes'); // online payment (Razorpay)
 
 
 const app = express();

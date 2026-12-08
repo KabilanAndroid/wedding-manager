@@ -67,7 +67,7 @@ const modelPlaceOrder = async (userId) => {
 };
 
 /**
- * Online payment (Cashfree), step 1: make a 'pending_payment' order from the cart.
+ * Online payment (Razorpay), step 1: make a 'pending_payment' order from the cart.
  *
  * Same as modelPlaceOrder, with two differences:
  *  - status is 'pending_payment' (the customer hasn't paid yet)

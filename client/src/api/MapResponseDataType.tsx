@@ -20,6 +20,7 @@ import type {
   PlaceOrderResponse,
   TestResponse,
   UserListItem,
+  VerifyPaymentRequest,
   VerifyPaymentResponse,
 } from './ResponseDataType';
 
@@ -42,7 +43,7 @@ export interface PostApiMap {
   addToCart: { request: { foodId: number }; response: CartResponse };
   placeOrder: { request: void; response: PlaceOrderResponse };
   createPaymentOrder: { request: void; response: CreatePaymentOrderResponse };
-  verifyPayment: { request: { orderId: number }; response: VerifyPaymentResponse };
+  verifyPayment: { request: VerifyPaymentRequest; response: VerifyPaymentResponse };
 }
 
 export type GetApiKey = keyof GetApiMap;

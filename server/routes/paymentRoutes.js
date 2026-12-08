@@ -2,9 +2,10 @@
 // Everything under /api/payments — online payment with Razorpay. The customer must be logged in.
 const express = require('express');
 const { protect } = require('../middleware/auth');
-const { createPaymentOrder, verifyPayment } = require('../controllers/paymentController');
+const { createPaymentOrder, verifyPayment, paymentWebhook } = require('../controllers/paymentController');
 
 const router = express.Router();
+router.post('/webhook',paymentWebhook);
 
 router.use(protect);
 

@@ -133,4 +133,10 @@ const verifyPayment = async (req, res) => {
     }
 };
 
-module.exports = { createPaymentOrder, verifyPayment };
+const paymentWebhook = async(req,res) =>{
+    console.log(req.headers['x-razorpay-signature'])
+    console.log(req.rawBody?.length)
+    return res.status(200).json({ ok: true })
+}
+
+module.exports = { createPaymentOrder, verifyPayment, paymentWebhook };

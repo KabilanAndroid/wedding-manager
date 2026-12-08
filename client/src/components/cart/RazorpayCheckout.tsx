@@ -102,10 +102,7 @@ export function RazorpayCheckout({ total, onPaid }: { total: number; onPaid: (or
       prefill: started.prefill,
       theme: { color: '#3d0f19' }, // maroon-900
       //=======================3. paid -> let OUR server check it===========================//
-      // handler: (paid) => void verify(started.orderId, paid),
-      // TEST: pretend the customer closed the tab, so verify never runs
-      // handler: (paid) => void verify(started.orderId, paid),
-      handler: () => console.log('TEST: verify skipped'),
+      handler: (paid) => void verify(started.orderId, paid),
       modal: {
         // closed without paying: the order stays unpaid, the cart is untouched
         ondismiss: () => {
@@ -139,8 +136,9 @@ export function RazorpayCheckout({ total, onPaid }: { total: number; onPaid: (or
       {notice && (
         <p
           role={notice.kind === 'error' ? 'alert' : 'status'}
-          className={`mt-2 rounded-lg px-3 py-2 text-xs ${notice.kind === 'error' ? 'bg-red-50 text-red-700' : 'bg-gold-50 text-marigold-700'
-            }`}
+          className={`mt-2 rounded-lg px-3 py-2 text-xs ${
+            notice.kind === 'error' ? 'bg-red-50 text-red-700' : 'bg-gold-50 text-marigold-700'
+          }`}
         >
           {notice.text}
         </p>

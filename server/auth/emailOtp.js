@@ -8,10 +8,39 @@ const { pool } = require("../db");
 const OtpMinutes = 5;
 const MaxAttempts = 5;
 
+// Gmail SMTP — only used when BREVO_API_KEY is not set (local dev).
+// Render's free plan blocks SMTP ports (25/465/587), so live uses Brevo's HTTPS API instead.
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+  connectionTimeout: 15000, // fail in 15s instead of nodemailer's default 2 minutes
 });
+
+/** Send a plain-text email: Brevo API (HTTPS, port 443) if configured, else Gmail SMTP. */
+async function sendEmail({ to, subject, text }) {
+  if (!process.env.BREVO_API_KEY) {
+    await transporter.sendMail({ from: process.env.EMAIL_USER, to, subject, text });
+    return;
+  }
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": process.env.BREVO_API_KEY,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      sender: { name: "Kalyana Manager", email: process.env.EMAIL_USER }, // must be a verified Brevo sender
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) {
+    throw new Error(`Brevo send failed (${res.status}): ${await res.text()}`);
+  }
+}
 
 const hash = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
 
@@ -29,8 +58,7 @@ async function sendOtp(email) {
      VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? MINUTE), 0)`,
     [email, hash(otp), OtpMinutes]
   );
-  await transporter.sendMail({
-    from: process.env.EMAIL_USER,
+  await sendEmail({
     to: email,
     subject: "Your Kalyana Manager verification code",
     text: `Your verification code is ${otp}. It expires in ${OtpMinutes} minutes.\n\nIf you did not try to create an account, ignore this email.`,
